@@ -1,0 +1,142 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useState } from "react";
+import { ArrowRightIcon, ShoppingBagIcon } from "@/components/ui/icons";
+import { formatPrice } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import type { Product } from "@/types/store";
+
+interface ProductCardProps {
+  product: Product;
+  priority?: boolean;
+  className?: string;
+}
+
+/**
+ * ProductCard matching @components/ProductCard.jsx:
+ * 1:1 studio image, top-left pill badge, top-right wishlist toggle with heart-pop,
+ * category + finish swatches, PT Serif title, GH₵ price, and pill CTA.
+ */
+export function ProductCard({
+  product,
+  priority = false,
+  className,
+}: ProductCardProps) {
+  const [isWishlisted, setIsWishlisted] = useState(false);
+  const categoryLabel = product.category === "handbags" ? "Handbags" : "Shoes";
+
+  return (
+    <article
+      className={cn(
+        "group flex flex-col gap-0 bg-card rounded-lg overflow-hidden border border-border transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_14px_34px_-16px_rgba(36,33,31,0.18)]",
+        className,
+      )}
+    >
+      {/* Image + Overlays */}
+      <div className="relative aspect-square w-full overflow-hidden bg-muted">
+        <Link
+          href={`/products/${product.slug}`}
+          className="block h-full w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <Image
+            src={product.imageSrc}
+            alt={product.imageAlt}
+            fill
+            priority={priority}
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+            className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+          />
+        </Link>
+
+        {product.badge ? (
+          <span className="pointer-events-none absolute top-2.5 left-2.5 bg-background/95 backdrop-blur-xs font-sans text-[9px] font-medium tracking-[0.12em] uppercase px-2.5 py-0.5 rounded-full text-foreground">
+            {product.badge}
+          </span>
+        ) : null}
+
+        <button
+          type="button"
+          aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
+          aria-pressed={isWishlisted}
+          onClick={() => setIsWishlisted((prev) => !prev)}
+          className={cn(
+            "absolute top-2.5 right-2.5 w-7 h-7 rounded-full flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+            isWishlisted
+              ? "bg-primary text-accent animate-heart-pop"
+              : "bg-background/95 text-foreground hover:bg-primary hover:text-primary-foreground",
+          )}
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            className="h-3.5 w-3.5"
+            aria-hidden="true"
+          >
+            <path
+              fill={isWishlisted ? "currentColor" : "none"}
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2.4}
+              d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"
+            />
+          </svg>
+        </button>
+      </div>
+
+      {/* Content */}
+      <div className="flex flex-1 flex-col gap-1 p-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-sans text-[10px] tracking-[0.16em] uppercase text-accent">
+            {categoryLabel}
+          </span>
+
+          <div
+            className="flex items-center gap-1"
+            aria-label={`${product.colorOptions.length} finish options`}
+          >
+            {product.colorOptions.map((hex) => (
+              <span
+                key={hex}
+                aria-hidden="true"
+                className="h-2 w-2 rounded-full border border-border"
+                style={{ backgroundColor: hex }}
+              />
+            ))}
+          </div>
+        </div>
+
+        <Link
+          href={`/products/${product.slug}`}
+          className="font-serif text-[15px] leading-snug text-card-foreground hover:text-accent transition-colors line-clamp-1"
+        >
+          {product.name}
+        </Link>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="font-sans text-[13px] font-medium text-foreground">
+            {formatPrice(product.price)}
+          </span>
+          {product.compareAtPrice ? (
+            <span className="font-sans text-[11px] text-muted-foreground line-through">
+              {formatPrice(product.compareAtPrice)}
+            </span>
+          ) : null}
+        </div>
+
+        <Link
+          href={`/products/${product.slug}`}
+          className="mt-auto pt-2"
+        >
+          <span className="flex items-center justify-center gap-1.5 border border-foreground/80 rounded-full py-1.5 font-sans text-[11px] font-medium text-foreground transition-colors hover:bg-primary hover:text-primary-foreground">
+            <ShoppingBagIcon className="h-3 w-3" />
+            <span>View piece</span>
+            <ArrowRightIcon className="h-3 w-3 opacity-0 -ml-2 transition-all duration-300 group-hover:opacity-100 group-hover:ml-0" />
+          </span>
+        </Link>
+      </div>
+    </article>
+  );
+}

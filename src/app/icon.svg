@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="14" fill="#24211F" />
+  <rect x="4" y="4" width="56" height="56" rx="10" stroke="#B89A70" stroke-opacity="0.45" stroke-width="1.5" />
+  <text
+    x="32"
+    y="41"
+    text-anchor="middle"
+    fill="#F5F0E8"
+    font-family="Georgia, 'Times New Roman', serif"
+    font-size="25"
+    letter-spacing="1.5"
+  >
+    HL
+  </text>
+</svg>
