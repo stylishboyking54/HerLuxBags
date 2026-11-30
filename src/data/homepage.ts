@@ -17,8 +17,6 @@ export const SITE_BRAND = {
 export const NAV_LINKS: NavLink[] = [
   { label: "Home", href: "/" },
   { label: "Shop", href: "/shop" },
-  { label: "Handbags", href: "/shop?category=handbags" },
-  { label: "Shoes", href: "/shop?category=shoes" },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },
 ];

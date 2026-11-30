@@ -40,11 +40,13 @@ export async function verifyAdminToken(token: string): Promise<VerifiedAdminSess
   const email = user.email?.toLowerCase().trim();
 
   // First look up by Supabase Auth UID (id or auth_user_id)
-  let { data: admin, error: profileError } = await supabaseAdmin
+  const { data: initialAdmin, error: profileError } = await supabaseAdmin
     .from("admin_profiles")
     .select("id, email, name, role, auth_user_id, is_active")
     .or(`id.eq.${user.id},auth_user_id.eq.${user.id}`)
     .maybeSingle();
+
+  let admin = initialAdmin;
 
   // Fallback: match pre-seeded admin row by verified email, then bind auth_user_id
   if (!admin && !profileError && email) {

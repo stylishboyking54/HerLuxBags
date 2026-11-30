@@ -35,6 +35,7 @@ export function Navbar() {
     if (href === "/") return pathname === "/";
     if (href === "/shop") return pathname === "/shop";
     if (href === "/about") return pathname === "/about";
+    if (href === "/contact") return pathname === "/contact";
     return false;
   };
 
@@ -187,6 +188,42 @@ export function Navbar() {
           </div>
         </div>
       )}
+      {/* Mobile bottom navigation bar */}
+      <nav
+        aria-label="Mobile bottom navigation"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-card/95 backdrop-blur px-2 py-1.5"
+      >
+        <div className="grid grid-cols-5 gap-1">
+          {NAV_LINKS.map((item) => {
+            const active = isNavActive(item.href);
+            return (
+              <Link
+                key={item.label}
+                href={item.href}
+                className={cn(
+                  "flex flex-col items-center justify-center rounded-lg py-1.5 font-sans text-[11px] font-medium transition-colors",
+                  active
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+          <Link
+            href="/cart"
+            className={cn(
+              "flex flex-col items-center justify-center rounded-lg py-1.5 font-sans text-[11px] font-medium transition-colors",
+              pathname === "/cart"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <span>Bag{hydrated && itemCount > 0 ? ` (${itemCount})` : ""}</span>
+          </Link>
+        </div>
+      </nav>
     </header>
   );
 }

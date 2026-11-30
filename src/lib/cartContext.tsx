@@ -66,32 +66,39 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          setItems(
-            parsed.filter(
-              (entry): entry is CartItem =>
-                Boolean(entry && typeof entry.productId === "string" && entry.quantity > 0),
-            ),
-          );
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            setItems(
+              parsed.filter(
+                (entry): entry is CartItem =>
+                  Boolean(entry && typeof entry.productId === "string" && entry.quantity > 0),
+              ),
+            );
+          }
         }
+        const savedMethod = localStorage.getItem(DELIVERY_STORAGE_KEY);
+        if (
+          savedMethod === "accra_dispatch" ||
+          savedMethod === "nationwide_courier" ||
+          savedMethod === "boutique_pickup"
+        ) {
+          setDeliveryMethodState(savedMethod);
+        }
+      } catch {
+        localStorage.removeItem(STORAGE_KEY);
+      } finally {
+        if (!cancelled) setHydrated(true);
       }
-      const savedMethod = localStorage.getItem(DELIVERY_STORAGE_KEY);
-      if (
-        savedMethod === "accra_dispatch" ||
-        savedMethod === "nationwide_courier" ||
-        savedMethod === "boutique_pickup"
-      ) {
-        setDeliveryMethodState(savedMethod);
-      }
-    } catch {
-      localStorage.removeItem(STORAGE_KEY);
-    } finally {
-      setHydrated(true);
-    }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
