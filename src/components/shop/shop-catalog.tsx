@@ -7,6 +7,7 @@ import { Container } from "@/components/ui/container";
 import { WhatsAppIcon } from "@/components/ui/icons";
 import { ProductCard } from "@/components/ui/product-card";
 import { cn } from "@/lib/utils";
+import type { Product } from "@/types/store";
 
 export type ShopFilterKey = "all" | "handbags" | "shoes" | "new" | "under-1600";
 type SortKey = "newest" | "price-asc" | "price-desc";
@@ -21,12 +22,16 @@ const FILTER_PILLS: ReadonlyArray<{ key: ShopFilterKey; label: string }> = [
 
 interface ShopCatalogProps {
   initialFilter?: ShopFilterKey;
+  products?: Product[];
 }
 
 /**
- * Interactive Shop catalog matching @screens/shop.jsx using Stage 1 demo data.
+ * Interactive Shop catalog backed by Supabase published products (with demo fallback).
  */
-export function ShopCatalog({ initialFilter = "all" }: ShopCatalogProps) {
+export function ShopCatalog({
+  initialFilter = "all",
+  products = DEMO_PRODUCTS,
+}: ShopCatalogProps) {
   const [activeFilter, setActiveFilter] = useState<ShopFilterKey>(initialFilter);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<SortKey>("newest");
@@ -34,7 +39,7 @@ export function ShopCatalog({ initialFilter = "all" }: ShopCatalogProps) {
   const filteredProducts = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
-    const list = DEMO_PRODUCTS.filter((product) => {
+    const list = products.filter((product) => {
       if (activeFilter === "handbags" && product.category !== "handbags") return false;
       if (activeFilter === "shoes" && product.category !== "shoes") return false;
       if (activeFilter === "new" && !product.isNewArrival && product.badge !== "New") {
@@ -59,11 +64,11 @@ export function ShopCatalog({ initialFilter = "all" }: ShopCatalogProps) {
       return [...list].sort((a, b) => b.price - a.price);
     }
     return list;
-  }, [activeFilter, searchQuery, sortBy]);
+  }, [activeFilter, searchQuery, sortBy, products]);
 
-  const progressPercent = Math.round(
-    (filteredProducts.length / DEMO_PRODUCTS.length) * 100,
-  );
+  const progressPercent = products.length > 0
+    ? Math.round((filteredProducts.length / products.length) * 100)
+    : 0;
 
   return (
     <section className="bg-background py-8 lg:py-10">
@@ -72,7 +77,7 @@ export function ShopCatalog({ initialFilter = "all" }: ShopCatalogProps) {
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
           <div className="flex flex-col gap-2">
             <span className="font-sans text-[11px] tracking-[0.28em] uppercase text-accent">
-              The collection — {DEMO_PRODUCTS.length} curated pieces
+              The collection — {products.length} curated pieces
             </span>
             <h1 className="font-serif text-3xl lg:text-4xl text-foreground">
               Shop all
@@ -184,7 +189,7 @@ export function ShopCatalog({ initialFilter = "all" }: ShopCatalogProps) {
         {/* Bottom Progress & WhatsApp Sizing Concierge */}
         <div className="flex flex-col items-center gap-3 mt-12">
           <p className="font-sans text-sm text-muted-foreground">
-            Showing {filteredProducts.length} of {DEMO_PRODUCTS.length} pieces
+            Showing {filteredProducts.length} of {products.length} pieces
           </p>
           <div className="w-full max-w-[320px] h-1.5 bg-muted rounded-full overflow-hidden">
             <div

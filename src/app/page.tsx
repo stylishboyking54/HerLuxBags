@@ -7,6 +7,8 @@ import { SocialShowcase } from "@/components/home/social-showcase";
 import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
 
+export const dynamic = "force-dynamic";
+
 export default function HomePage() {
   return (
     <div className="flex min-h-screen flex-col">

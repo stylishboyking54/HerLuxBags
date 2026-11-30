@@ -4,9 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { Container } from "@/components/ui/container";
-import { WhatsAppIcon } from "@/components/ui/icons";
+import { ShoppingBagIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { ProductCard } from "@/components/ui/product-card";
 import { Reveal } from "@/components/ui/reveal";
+import { useCart } from "@/lib/cartContext";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Product } from "@/types/store";
@@ -25,16 +26,51 @@ export function ProductDetailView({
   product,
   relatedProducts,
 }: ProductDetailViewProps) {
+  const { addItem } = useCart();
+  const gallery =
+    product.gallery && product.gallery.length > 0
+      ? product.gallery
+      : [{ url: product.imageSrc, alt: product.imageAlt }];
+  const availableSizes =
+    product.sizes && product.sizes.length > 0
+      ? product.sizes
+      : [...SHOE_SIZES];
+
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [selectedColor, setSelectedColor] = useState(
     product.colorOptions[0] ?? "#24211F",
   );
-  const [selectedSize, setSelectedSize] = useState<string>("EU 39");
+  const [selectedSize, setSelectedSize] = useState<string>(
+    availableSizes.includes("EU 39") ? "EU 39" : (availableSizes[0] ?? "EU 39"),
+  );
   const [quantity, setQuantity] = useState(1);
   const [isWishlisted, setIsWishlisted] = useState(false);
+  const [addedToBag, setAddedToBag] = useState(false);
   const [showInquiryPreview, setShowInquiryPreview] = useState(false);
 
   const categoryLabel = product.category === "handbags" ? "Handbags" : "Shoes";
   const isShoe = product.category === "shoes";
+  const isSoldOut = product.stockQuantity === 0;
+  const activeImage = gallery[activeImageIdx] ?? gallery[0];
+
+  const handleAddToBag = () => {
+    if (isSoldOut) return;
+    addItem(
+      {
+        productId: product.id,
+        slug: product.slug,
+        name: product.name,
+        price: product.price,
+        imageUrl: activeImage.url,
+        selectedColor,
+        selectedSize: isShoe || (product.sizes && product.sizes.length > 0) ? selectedSize : undefined,
+        maxStock: product.stockQuantity,
+      },
+      quantity,
+    );
+    setAddedToBag(true);
+    setTimeout(() => setAddedToBag(false), 3000);
+  };
 
   return (
     <section className="bg-background py-6 lg:py-10">
@@ -61,8 +97,8 @@ export function ProductDetailView({
           <div className="animate-fade-up lg:col-span-5 space-y-4">
             <div className="relative aspect-[4/5] w-full max-w-md mx-auto lg:max-w-none overflow-hidden rounded-xl border border-border bg-muted">
               <Image
-                src={product.imageSrc}
-                alt={product.imageAlt}
+                src={activeImage.url}
+                alt={activeImage.alt}
                 fill
                 priority
                 sizes="(max-width: 1024px) 100vw, 40vw"
@@ -74,16 +110,35 @@ export function ProductDetailView({
                 </span>
               ) : null}
             </div>
+            {gallery.length > 1 ? (
+              <div className="grid grid-cols-4 gap-2.5 max-w-md mx-auto lg:max-w-none">
+                {gallery.map((img, idx) => (
+                  <button
+                    key={`${img.url}-${idx}`}
+                    type="button"
+                    onClick={() => setActiveImageIdx(idx)}
+                    className={cn(
+                      "relative aspect-square rounded-lg overflow-hidden border transition-all",
+                      activeImageIdx === idx
+                        ? "border-foreground ring-2 ring-accent"
+                        : "border-border opacity-75 hover:opacity-100",
+                    )}
+                  >
+                    <Image src={img.url} alt={img.alt} fill sizes="100px" className="object-cover" />
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </div>
 
           {/* Right: Details */}
           <div className="animate-fade-up-delayed lg:col-span-7 space-y-5">
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center rounded-full bg-espresso px-3 py-1 font-sans text-[10px] font-medium tracking-[0.16em] uppercase text-primary-foreground">
-                In stock — Accra
+                {isSoldOut ? "Sold out" : "In stock — Accra"}
               </span>
               <span className="font-sans text-[11px] tracking-[0.16em] uppercase text-muted-foreground">
-                {product.id.toUpperCase()}
+                {(product.sku || product.id).toUpperCase()}
               </span>
             </div>
 
@@ -140,13 +195,13 @@ export function ProductDetailView({
             </div>
 
             {/* Shoe Size Selector */}
-            {isShoe ? (
+            {isShoe || (product.sizes && product.sizes.length > 0) ? (
               <div className="space-y-2 pt-1">
                 <p className="font-sans text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
                   Select Size
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  {SHOE_SIZES.map((size) => {
+                  {availableSizes.map((size) => {
                     const active = selectedSize === size;
                     return (
                       <button
@@ -194,12 +249,15 @@ export function ProductDetailView({
                   </button>
                 </div>
 
-                <Link
-                  href="/shop"
-                  className="flex-1 flex items-center justify-center rounded-full bg-primary text-primary-foreground py-3 px-6 font-sans text-xs sm:text-sm font-medium hover:opacity-90 transition-opacity"
+                <button
+                  type="button"
+                  disabled={isSoldOut}
+                  onClick={handleAddToBag}
+                  className="flex-1 flex items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground py-3 px-6 font-sans text-xs sm:text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
                 >
-                  Continue browsing
-                </Link>
+                  <ShoppingBagIcon className="h-4 w-4" />
+                  <span>{isSoldOut ? "Sold Out" : addedToBag ? "Added to Bag ✓" : "Add to Bag"}</span>
+                </button>
 
                 <button
                   type="button"
@@ -225,6 +283,15 @@ export function ProductDetailView({
                   </svg>
                 </button>
               </div>
+
+              {addedToBag ? (
+                <div className="animate-drawer-in flex items-center justify-between rounded-lg border border-accent/40 bg-card px-4 py-3 font-sans text-xs">
+                  <span className="text-foreground">Added {quantity} &times; {product.name} to your bag.</span>
+                  <Link href="/cart" className="font-medium text-accent underline underline-offset-4">
+                    View Bag &amp; Checkout &rarr;
+                  </Link>
+                </div>
+              ) : null}
 
               <button
                 type="button"

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
+import { CartProvider } from "@/lib/cartContext";
 import "./globals.css";
 
 /** PT Serif — editorial headings (matches reference design) */
@@ -57,7 +58,7 @@ export default function RootLayout({
         >
           Skip to main content
         </a>
-        {children}
+        <CartProvider>{children}</CartProvider>
       </body>
     </html>
   );

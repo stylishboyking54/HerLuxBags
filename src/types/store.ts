@@ -5,9 +5,15 @@
 
 export type ProductCategory = "handbags" | "shoes";
 
+export interface ProductImageItem {
+  url: string;
+  alt: string;
+}
+
 export interface Product {
   id: string;
   slug: string;
+  sku?: string;
   name: string;
   subtitle: string;
   description: string;
@@ -16,8 +22,11 @@ export interface Product {
   compareAtPrice?: number;
   imageSrc: string;
   imageAlt: string;
+  gallery?: ProductImageItem[];
   badge?: "Best seller" | "Low stock" | "New" | "Limited" | "Signature";
   colorOptions: string[];
+  sizes?: string[];
+  stockQuantity?: number;
   featured?: boolean;
   isNewArrival?: boolean;
   material?: string;

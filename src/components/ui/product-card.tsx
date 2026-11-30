@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowRightIcon, ShoppingBagIcon } from "@/components/ui/icons";
+import { useCart } from "@/lib/cartContext";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Product } from "@/types/store";
@@ -25,7 +26,29 @@ export function ProductCard({
   className,
 }: ProductCardProps) {
   const [isWishlisted, setIsWishlisted] = useState(false);
+  const [justAdded, setJustAdded] = useState(false);
+  const { addItem } = useCart();
   const categoryLabel = product.category === "handbags" ? "Handbags" : "Shoes";
+  const isSoldOut = product.stockQuantity === 0;
+
+  const handleQuickAdd = () => {
+    if (isSoldOut) return;
+    addItem(
+      {
+        productId: product.id,
+        slug: product.slug,
+        name: product.name,
+        price: product.price,
+        imageUrl: product.imageSrc,
+        selectedColor: product.colorOptions[0],
+        selectedSize: product.category === "shoes" ? product.sizes?.[0] || "EU 39" : undefined,
+        maxStock: product.stockQuantity,
+      },
+      1,
+    );
+    setJustAdded(true);
+    setTimeout(() => setJustAdded(false), 1600);
+  };
 
   return (
     <article
@@ -126,16 +149,25 @@ export function ProductCard({
           ) : null}
         </div>
 
-        <Link
-          href={`/products/${product.slug}`}
-          className="mt-auto pt-2"
-        >
-          <span className="flex items-center justify-center gap-1.5 border border-foreground/80 rounded-full py-1.5 font-sans text-[11px] font-medium text-foreground transition-colors hover:bg-primary hover:text-primary-foreground">
+        <div className="mt-auto pt-2 flex items-center gap-1.5">
+          <button
+            type="button"
+            disabled={isSoldOut}
+            onClick={handleQuickAdd}
+            className="flex-1 flex items-center justify-center gap-1.5 bg-primary text-primary-foreground rounded-full py-1.5 px-3 font-sans text-[11px] font-medium transition-opacity hover:opacity-90 disabled:opacity-45"
+          >
             <ShoppingBagIcon className="h-3 w-3" />
-            <span>View piece</span>
-            <ArrowRightIcon className="h-3 w-3 opacity-0 -ml-2 transition-all duration-300 group-hover:opacity-100 group-hover:ml-0" />
-          </span>
-        </Link>
+            <span>{isSoldOut ? "Sold out" : justAdded ? "Added ✓" : "Add to bag"}</span>
+          </button>
+
+          <Link
+            href={`/products/${product.slug}`}
+            aria-label={`View ${product.name}`}
+            className="flex items-center justify-center border border-foreground/70 rounded-full p-1.5 text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+          >
+            <ArrowRightIcon className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       </div>
     </article>
   );

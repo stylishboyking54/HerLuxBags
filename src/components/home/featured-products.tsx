@@ -1,14 +1,18 @@
 import Link from "next/link";
-import { FEATURED_PRODUCTS } from "@/data/homepage";
 import { Container } from "@/components/ui/container";
 import { ProductCard } from "@/components/ui/product-card";
 import { Reveal } from "@/components/ui/reveal";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { getPublishedProducts } from "@/lib/catalog";
 
 /**
  * Featured products grid matching @screens/home.jsx ("Most loved / Featured this week").
  */
-export function FeaturedProducts() {
+export async function FeaturedProducts() {
+  const allProducts = await getPublishedProducts();
+  const featured = allProducts.filter((p) => p.featured).slice(0, 4);
+  const displayProducts = featured.length > 0 ? featured : allProducts.slice(0, 4);
+
   return (
     <section
       id="featured"
@@ -33,7 +37,7 @@ export function FeaturedProducts() {
         </Reveal>
 
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 lg:gap-4 mt-6">
-          {FEATURED_PRODUCTS.map((product, index) => (
+          {displayProducts.map((product, index) => (
             <Reveal key={product.id} delayMs={index * 70}>
               <ProductCard product={product} />
             </Reveal>

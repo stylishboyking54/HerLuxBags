@@ -20,6 +20,7 @@ export const NAV_LINKS: NavLink[] = [
   { label: "Handbags", href: "/shop?category=handbags" },
   { label: "Shoes", href: "/shop?category=shoes" },
   { label: "About", href: "/about" },
+  { label: "Contact", href: "/contact" },
 ];
 
 export const HERO_CONTENT = {

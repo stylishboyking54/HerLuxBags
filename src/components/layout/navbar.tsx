@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { NAV_LINKS, SITE_BRAND } from "@/data/homepage";
 import { Container } from "@/components/ui/container";
 import { CloseIcon, MenuIcon, ShoppingBagIcon } from "@/components/ui/icons";
+import { useCart } from "@/lib/cartContext";
 import { cn } from "@/lib/utils";
 
 /**
@@ -15,6 +16,7 @@ import { cn } from "@/lib/utils";
 export function Navbar() {
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const { itemCount, hydrated } = useCart();
 
   useEffect(() => {
     if (!isMobileMenuOpen) return;
@@ -41,9 +43,10 @@ export function Navbar() {
       {/* Main navbar */}
       <div className="bg-background/95 backdrop-blur border-b border-border">
         <Container>
-          <div className="flex items-center justify-between py-3 lg:py-3.5 gap-4">
+          <div className="flex items-center justify-between py-3 lg:py-3.5 gap-6">
             {/* Left — mobile hamburger OR desktop nav links */}
-            <div className="flex items-center flex-1">
+            <div className="flex items-center flex-1 space-x-6">
+              
               <button
                 type="button"
                 aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
@@ -114,12 +117,14 @@ export function Navbar() {
               </Link>
 
               <Link
-                href="/shop"
-                aria-label="Browse shop collection"
+                href="/cart"
+                aria-label={`View shopping bag${hydrated && itemCount > 0 ? ` (${itemCount} items)` : ""}`}
                 className="flex items-center gap-1.5 bg-primary text-primary-foreground rounded-full px-4 py-2 hover:opacity-90 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <ShoppingBagIcon className="h-4 w-4" />
-                <span className="font-sans text-xs font-medium">Shop</span>
+                <span className="font-sans text-xs font-medium">
+                  Bag{hydrated && itemCount > 0 ? ` (${itemCount})` : ""}
+                </span>
               </Link>
             </div>
           </div>
@@ -169,12 +174,12 @@ export function Navbar() {
 
           <div className="p-6 space-y-3">
             <Link
-              href="/shop"
+              href="/cart"
               onClick={() => setIsMobileMenuOpen(false)}
               className="w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground rounded-full py-3.5 font-sans text-sm font-medium"
             >
               <ShoppingBagIcon className="h-4 w-4" />
-              Shop the collection
+              View Bag{hydrated && itemCount > 0 ? ` (${itemCount})` : ""}
             </Link>
             <p className="text-center font-sans text-xs tracking-wide text-muted-foreground">
               {SITE_BRAND.name} — {SITE_BRAND.tagline}

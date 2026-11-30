@@ -3,11 +3,9 @@ import { notFound } from "next/navigation";
 import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
 import { ProductDetailView } from "@/components/product/product-detail-view";
-import { DEMO_PRODUCTS } from "@/data/homepage";
+import { getPublishedProductBySlug, getPublishedProducts } from "@/lib/catalog";
 
-export function generateStaticParams() {
-  return DEMO_PRODUCTS.map((product) => ({ slug: product.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -15,7 +13,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const product = DEMO_PRODUCTS.find((p) => p.slug === slug);
+  const product = await getPublishedProductBySlug(slug);
   if (!product) {
     return { title: "Piece Not Found — HerLuxBags" };
   }
@@ -31,13 +29,16 @@ export default async function ProductDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = DEMO_PRODUCTS.find((p) => p.slug === slug);
+  const [product, allProducts] = await Promise.all([
+    getPublishedProductBySlug(slug),
+    getPublishedProducts(),
+  ]);
 
   if (!product) {
     notFound();
   }
 
-  const relatedProducts = DEMO_PRODUCTS.filter((p) => p.slug !== slug).slice(0, 4);
+  const relatedProducts = allProducts.filter((p) => p.slug !== product.slug).slice(0, 4);
 
   return (
     <div className="flex min-h-screen flex-col">
