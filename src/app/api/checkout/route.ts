@@ -239,7 +239,7 @@ export async function POST(request: NextRequest) {
     ];
 
     const whatsappText = whatsappMessageLines.join("\n");
-    const storeWhatsapp = (meta.whatsappNumber || "233000000000").replace(/[^0-9]/g, "");
+    const storeWhatsapp = (meta.whatsappNumber || "233557582114").replace(/[^0-9]/g, "");
     const whatsappUrl = `https://wa.me/${storeWhatsapp}?text=${encodeURIComponent(whatsappText)}`;
 
     const { data: createdOrder, error: orderError } = await supabaseAdmin

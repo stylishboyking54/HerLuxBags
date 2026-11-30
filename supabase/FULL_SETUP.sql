@@ -204,11 +204,11 @@ select
   'HerLuxBags',
   'Accra • Ghana',
   'East Legon, Accra',
-  '+233 00 000 0000',
+  '+233 55 758 2114',
   'concierge@herluxbags.com',
   'GHS',
   jsonb_build_object(
-    'whatsappNumber', '233000000000',
+    'whatsappNumber', '233557582114',
     'boutiqueHours', 'Tue – Sat, 10am – 7pm',
     'standardDeliveryFee', 50,
     'expressDeliveryFee', 100,
