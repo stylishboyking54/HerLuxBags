@@ -13,6 +13,7 @@ import { formatPrice } from "@/lib/format";
 
 interface OrderConfirmation {
   orderReference: string;
+  receiptUrl?: string;
   status: string;
   subtotal: number;
   deliveryFee: number;
@@ -222,6 +223,14 @@ export default function CheckoutPage() {
                   <WhatsAppIcon className="h-4 w-4" />
                   <span>Send Order on WhatsApp</span>
                 </a>
+                {confirmation.receiptUrl ? (
+                  <Link
+                    href={confirmation.receiptUrl}
+                    className="flex-1 flex items-center justify-center rounded-full bg-primary text-primary-foreground py-3.5 px-6 font-sans text-xs font-medium tracking-[0.14em] uppercase hover:opacity-90"
+                  >
+                    View Digital Receipt
+                  </Link>
+                ) : null}
                 <Link
                   href="/shop"
                   className="flex-1 flex items-center justify-center rounded-full border border-border bg-background py-3.5 px-6 font-sans text-xs font-medium tracking-[0.14em] uppercase text-foreground hover:bg-muted"

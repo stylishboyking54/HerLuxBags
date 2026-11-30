@@ -3,12 +3,21 @@ import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/adminAuth";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
+const FULFILLMENT_STATUSES = new Set([
+  "confirmed",
+  "processing",
+  "ready_for_delivery",
+  "shipped",
+  "delivered",
+]);
+
 const ALLOWED_ORDER_STATUSES = new Set([
   "pending",
   "confirmed",
   "processing",
+  "ready_for_delivery",
   "shipped",
-  "completed",
+  "delivered",
   "cancelled",
 ]);
 
@@ -25,7 +34,7 @@ export async function GET(request: NextRequest) {
   let query = supabaseAdmin
     .from("orders")
     .select(
-      "id, order_reference, customer_name, whatsapp_number, delivery_address, city, region, delivery_method, delivery_instructions, subtotal_amount, delivery_fee, total_amount, status, payment_status, whatsapp_message, created_at, updated_at, order_items(id, product_id, product_name, sku, selected_color, selected_size, quantity, unit_price, total_price)",
+      "id, order_reference, customer_name, whatsapp_number, delivery_address, city, region, delivery_method, delivery_instructions, subtotal_amount, delivery_fee, total_amount, status, payment_status, stock_deducted, stock_deducted_at, stock_restored_at, whatsapp_message, created_at, updated_at, order_items(id, product_id, product_name, sku, selected_color, selected_size, quantity, unit_price, total_price)",
     )
     .order("created_at", { ascending: false });
 
@@ -62,95 +71,65 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "Order id is required." }, { status: 400 });
     }
 
-    const { data: existing, error: fetchError } = await supabaseAdmin
+    const nextStatus = typeof body.status === "string" ? body.status : undefined;
+    const nextPaymentStatus =
+      typeof body.payment_status === "string" ? body.payment_status : undefined;
+
+    if (nextStatus && !ALLOWED_ORDER_STATUSES.has(nextStatus)) {
+      return NextResponse.json({ error: "Invalid order status." }, { status: 400 });
+    }
+    if (nextPaymentStatus && !ALLOWED_PAYMENT_STATUSES.has(nextPaymentStatus)) {
+      return NextResponse.json({ error: "Invalid payment status." }, { status: 400 });
+    }
+
+    if (nextStatus === "cancelled") {
+      const { error: cancelError } = await supabaseAdmin.rpc("cancel_herlux_order", {
+        p_order_id: id,
+        p_admin_id: auth.session.admin.id,
+      });
+
+      if (cancelError) {
+        return NextResponse.json({ error: cancelError.message }, { status: 400 });
+      }
+    } else if (nextStatus && FULFILLMENT_STATUSES.has(nextStatus)) {
+      const { error: confirmError } = await supabaseAdmin.rpc("confirm_herlux_order", {
+        p_order_id: id,
+        p_admin_id: auth.session.admin.id,
+        p_target_status: nextStatus,
+        p_payment_status: nextPaymentStatus ?? null,
+      });
+
+      if (confirmError) {
+        return NextResponse.json({ error: confirmError.message }, { status: 400 });
+      }
+    } else {
+      const updates: Record<string, unknown> = {
+        admin_id: auth.session.admin.id,
+        updated_at: new Date().toISOString(),
+      };
+      if (nextStatus) updates.status = nextStatus;
+      if (nextPaymentStatus) updates.payment_status = nextPaymentStatus;
+
+      const { error: updateError } = await supabaseAdmin
+        .from("orders")
+        .update(updates)
+        .eq("id", id);
+
+      if (updateError) {
+        return NextResponse.json({ error: updateError.message }, { status: 400 });
+      }
+    }
+
+    const { data: updated, error: fetchError } = await supabaseAdmin
       .from("orders")
-      .select("id, status, order_reference, order_items(product_id, product_name, quantity)")
+      .select(
+        "id, order_reference, status, payment_status, stock_deducted, stock_deducted_at, stock_restored_at, updated_at",
+      )
       .eq("id", id)
       .single();
 
-    if (fetchError || !existing) {
-      return NextResponse.json({ error: "Order not found." }, { status: 404 });
-    }
-
-    const updates: Record<string, unknown> = {
-      admin_id: auth.session.admin.id,
-      updated_at: new Date().toISOString(),
-    };
-
-    if (typeof body.status === "string") {
-      if (!ALLOWED_ORDER_STATUSES.has(body.status)) {
-        return NextResponse.json({ error: "Invalid order status." }, { status: 400 });
-      }
-      updates.status = body.status;
-    }
-
-    if (typeof body.payment_status === "string") {
-      if (!ALLOWED_PAYMENT_STATUSES.has(body.payment_status)) {
-        return NextResponse.json({ error: "Invalid payment status." }, { status: 400 });
-      }
-      updates.payment_status = body.payment_status;
-    }
-
-    // Optional explicit stock deduction when confirming a pending order
-    if (body.deductStock === true && existing.status === "pending") {
-      const items = (existing.order_items ?? []) as {
-        product_id: string;
-        product_name: string;
-        quantity: number;
-      }[];
-
-      for (const item of items) {
-        const { data: prod } = await supabaseAdmin
-          .from("products")
-          .select("id, stock_quantity")
-          .eq("id", item.product_id)
-          .single();
-
-        if (!prod || prod.stock_quantity < item.quantity) {
-          return NextResponse.json(
-            {
-              error: `Insufficient stock to fulfill "${item.product_name}". Available: ${prod?.stock_quantity ?? 0}, needed: ${item.quantity}.`,
-            },
-            { status: 400 },
-          );
-        }
-      }
-
-      for (const item of items) {
-        const { data: prod } = await supabaseAdmin
-          .from("products")
-          .select("id, stock_quantity")
-          .eq("id", item.product_id)
-          .single();
-
-        if (prod) {
-          await supabaseAdmin
-            .from("products")
-            .update({
-              stock_quantity: Math.max(0, prod.stock_quantity - item.quantity),
-              updated_at: new Date().toISOString(),
-            })
-            .eq("id", prod.id);
-
-          await supabaseAdmin.from("inventory_movements").insert({
-            product_id: prod.id,
-            quantity: -item.quantity,
-            movement_type: "sale",
-            reason: `Fulfilled order ${existing.order_reference || existing.id} (${auth.session.admin.email})`,
-          });
-        }
-      }
-    }
-
-    const { data: updated, error: updateError } = await supabaseAdmin
-      .from("orders")
-      .update(updates)
-      .eq("id", id)
-      .select()
-      .single();
-
-    if (updateError || !updated) {
-      return NextResponse.json({ error: updateError?.message || "Update failed." }, { status: 400 });
+    if (fetchError || !updated) {
+      return NextResponse.json({ error: "Order updated, but failed to reload." }, { status: 500 });
     }
 
     return NextResponse.json(updated);

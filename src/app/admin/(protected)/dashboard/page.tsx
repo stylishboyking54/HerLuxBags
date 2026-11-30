@@ -44,7 +44,7 @@ export default async function AdminDashboardPage() {
     supabaseAdmin
       .from("orders")
       .select("id", { count: "exact", head: true })
-      .eq("status", "completed"),
+      .in("status", ["delivered", "completed"]),
     supabaseAdmin
       .from("products")
       .select("id", { count: "exact", head: true })
@@ -68,7 +68,7 @@ export default async function AdminDashboardPage() {
     { label: "Available Products", value: availableProductsRes.count ?? 0, href: "/admin/products?status=published" },
     { label: "Sold-out Products", value: soldOutProductsRes.count ?? 0, href: "/admin/products?status=sold_out" },
     { label: "Pending Orders", value: pendingOrdersRes.count ?? 0, href: "/admin/orders?status=pending" },
-    { label: "Completed Orders", value: completedOrdersRes.count ?? 0, href: "/admin/orders?status=completed" },
+    { label: "Delivered Orders", value: completedOrdersRes.count ?? 0, href: "/admin/orders?status=delivered" },
     { label: "Low-stock Products", value: lowStockProductsRes.count ?? 0, href: "/admin/products?status=low_stock" },
   ];
 

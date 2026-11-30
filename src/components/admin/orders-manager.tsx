@@ -32,16 +32,34 @@ export interface AdminOrderRow {
   total_amount: number | string;
   status: string;
   payment_status: string;
+  stock_deducted?: boolean;
+  receipt_token?: string;
   whatsapp_message: string | null;
   created_at: string;
   order_items?: AdminOrderItem[];
 }
 
+const ORDER_STATUS_OPTIONS = [
+  { value: "pending", label: "Pending" },
+  { value: "confirmed", label: "Confirmed" },
+  { value: "processing", label: "Processing" },
+  { value: "ready_for_delivery", label: "Ready for Delivery" },
+  { value: "shipped", label: "Shipped" },
+  { value: "delivered", label: "Delivered" },
+  { value: "cancelled", label: "Cancelled" },
+] as const;
+
+const STATUS_LABEL: Record<string, string> = Object.fromEntries(
+  ORDER_STATUS_OPTIONS.map((o) => [o.value, o.label]),
+);
+
 const STATUS_BADGE: Record<string, string> = {
   pending: "bg-amber-100 text-amber-800",
   confirmed: "bg-blue-100 text-blue-800",
   processing: "bg-indigo-100 text-indigo-800",
+  ready_for_delivery: "bg-cyan-100 text-cyan-800",
   shipped: "bg-purple-100 text-purple-800",
+  delivered: "bg-emerald-100 text-emerald-800",
   completed: "bg-emerald-100 text-emerald-800",
   cancelled: "bg-red-100 text-red-800",
 };
@@ -95,6 +113,7 @@ export function OrdersManager({ initialOrders }: { initialOrders: AdminOrderRow[
         return;
       }
 
+      const nextStockDeducted = Boolean(json.stock_deducted);
       setOrders((prev) =>
         prev.map((o) =>
           o.id === pendingUpdate.order.id
@@ -102,6 +121,7 @@ export function OrdersManager({ initialOrders }: { initialOrders: AdminOrderRow[
                 ...o,
                 status: pendingUpdate.nextStatus,
                 payment_status: pendingUpdate.nextPayment,
+                stock_deducted: nextStockDeducted,
               }
             : o,
         ),
@@ -111,6 +131,7 @@ export function OrdersManager({ initialOrders }: { initialOrders: AdminOrderRow[
           ...selectedOrder,
           status: pendingUpdate.nextStatus,
           payment_status: pendingUpdate.nextPayment,
+          stock_deducted: nextStockDeducted,
         });
       }
       setFeedback(`Order ${pendingUpdate.order.order_reference || ""} updated.`);
@@ -152,12 +173,11 @@ export function OrdersManager({ initialOrders }: { initialOrders: AdminOrderRow[
           className="md:col-span-4 rounded-lg border border-border bg-background px-3 py-2 font-sans text-sm"
         >
           <option value="all">All Statuses</option>
-          <option value="pending">Pending</option>
-          <option value="confirmed">Confirmed</option>
-          <option value="processing">Processing</option>
-          <option value="shipped">Shipped</option>
-          <option value="completed">Completed</option>
-          <option value="cancelled">Cancelled</option>
+          {ORDER_STATUS_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
         </select>
       </div>
 
@@ -197,11 +217,11 @@ export function OrdersManager({ initialOrders }: { initialOrders: AdminOrderRow[
                   </td>
                   <td className="py-3.5 px-4 text-center">
                     <span
-                      className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-medium capitalize ${
+                      className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                         STATUS_BADGE[order.status] || "bg-muted text-foreground"
                       }`}
                     >
-                      {order.status}
+                      {STATUS_LABEL[order.status] || order.status}
                     </span>
                   </td>
                   <td className="py-3.5 px-4 text-center">
@@ -325,57 +345,76 @@ export function OrdersManager({ initialOrders }: { initialOrders: AdminOrderRow[
             </div>
 
             {/* Status Update Actions */}
-            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border">
-              {selectedOrder.status === "pending" ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setPendingUpdate({
-                      order: selectedOrder,
-                      nextStatus: "confirmed",
-                      nextPayment: selectedOrder.payment_status,
-                      deductStock: true,
-                    })
-                  }
-                  className="rounded-full bg-primary text-primary-foreground px-4 py-2 font-sans text-xs font-medium hover:opacity-90"
-                >
-                  Confirm Order &amp; Deduct Stock
-                </button>
-              ) : null}
+            <div className="space-y-3 pt-2 border-t border-border">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-sans">
+                <span className="text-muted-foreground">
+                  Inventory state:{" "}
+                  <strong className="text-foreground">
+                    {selectedOrder.stock_deducted ? "Stock Deducted" : "Not Deducted"}
+                  </strong>
+                </span>
+                {selectedOrder.order_reference ? (
+                  <div className="flex flex-wrap gap-2">
+                    <a
+                      href={`/receipts/${encodeURIComponent(selectedOrder.order_reference)}${
+                        selectedOrder.receipt_token
+                          ? `?token=${selectedOrder.receipt_token}`
+                          : ""
+                      }`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded-full border border-border px-3.5 py-1.5 font-medium text-foreground hover:bg-muted"
+                    >
+                      View Digital Receipt
+                    </a>
+                    {selectedOrder.whatsapp_number ? (
+                      <a
+                        href={`https://wa.me/${selectedOrder.whatsapp_number.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
+                          `Hello ${selectedOrder.customer_name || ""},\n\nHere is your official HerLuxBags digital receipt for order ${selectedOrder.order_reference}:\n${typeof window !== "undefined" ? window.location.origin : ""}/receipts/${encodeURIComponent(selectedOrder.order_reference)}${selectedOrder.receipt_token ? `?token=${selectedOrder.receipt_token}` : ""}\n\nThank you for shopping with HerLuxBags!`,
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-full bg-[#1FA855] text-white px-3.5 py-1.5 font-medium hover:opacity-95"
+                      >
+                        Send Receipt on WhatsApp
+                      </a>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
 
-              {selectedOrder.status !== "completed" && selectedOrder.status !== "cancelled" ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setPendingUpdate({
-                      order: selectedOrder,
-                      nextStatus: "completed",
-                      nextPayment: "paid",
-                      deductStock: selectedOrder.status === "pending",
-                    })
-                  }
-                  className="rounded-full bg-emerald-700 text-white px-4 py-2 font-sans text-xs font-medium hover:opacity-90"
-                >
-                  Mark Completed &amp; Paid
-                </button>
-              ) : null}
-
-              {selectedOrder.status !== "cancelled" && selectedOrder.status !== "completed" ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setPendingUpdate({
-                      order: selectedOrder,
-                      nextStatus: "cancelled",
-                      nextPayment: selectedOrder.payment_status,
-                      deductStock: false,
-                    })
-                  }
-                  className="rounded-full border border-red-300 text-red-700 px-4 py-2 font-sans text-xs font-medium hover:bg-red-50"
-                >
-                  Cancel Order
-                </button>
-              ) : null}
+              <div className="flex flex-wrap items-center gap-2">
+                {ORDER_STATUS_OPTIONS.filter(
+                  (opt) => opt.value !== selectedOrder.status && opt.value !== "pending",
+                ).map((opt) => {
+                  const isCancel = opt.value === "cancelled";
+                  if (selectedOrder.status === "cancelled") return null;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() =>
+                        setPendingUpdate({
+                          order: selectedOrder,
+                          nextStatus: opt.value,
+                          nextPayment:
+                            opt.value === "delivered" ? "paid" : selectedOrder.payment_status,
+                          deductStock: !isCancel && !selectedOrder.stock_deducted,
+                        })
+                      }
+                      className={
+                        isCancel
+                          ? "rounded-full border border-red-300 text-red-700 px-4 py-2 font-sans text-xs font-medium hover:bg-red-50"
+                          : opt.value === "confirmed"
+                            ? "rounded-full bg-primary text-primary-foreground px-4 py-2 font-sans text-xs font-medium hover:opacity-90"
+                            : "rounded-full border border-border bg-background text-foreground px-4 py-2 font-sans text-xs font-medium hover:bg-muted"
+                      }
+                    >
+                      {isCancel ? "Cancel Order" : `Mark ${opt.label}`}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>

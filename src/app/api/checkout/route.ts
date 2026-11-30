@@ -7,6 +7,7 @@ import {
 } from "@/lib/delivery";
 import { formatPrice } from "@/lib/format";
 import { generateOrderReference } from "@/lib/orderRef";
+import { createReceiptToken } from "@/lib/receiptToken";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 interface CheckoutCartItemInput {
@@ -195,7 +196,7 @@ export async function POST(request: NextRequest) {
 
       const variantTag = [item.selectedColor, item.selectedSize].filter(Boolean).join(" / ");
       summaryLines.push(
-        `• ${item.quantity} × ${dbProduct.name}${variantTag ? ` (${variantTag})` : ""} — ${formatPrice(lineTotal)}`,
+        `• ${item.quantity} × ${dbProduct.name}${variantTag ? ` (${variantTag})` : ""} @ ${formatPrice(unitPrice)} = ${formatPrice(lineTotal)}`,
       );
     }
 
@@ -289,6 +290,7 @@ export async function POST(request: NextRequest) {
       {
         success: true,
         orderReference: createdOrder.order_reference,
+        receiptUrl: `/receipts/${encodeURIComponent(orderReference)}?token=${createReceiptToken(orderReference)}`,
         status: createdOrder.status,
         subtotal: subtotalAmount,
         deliveryFee,

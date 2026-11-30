@@ -18,10 +18,10 @@ export function Footer() {
   ];
 
   const careLinks = [
+    { label: "Track your order", href: "/track-order" },
     { label: "Order via WhatsApp", href: "/#social" },
     { label: "Delivery & returns", href: "/about" },
     { label: "Authenticity promise", href: "/about" },
-    { label: "Digital receipts", href: "/about" },
   ];
 
   return (
