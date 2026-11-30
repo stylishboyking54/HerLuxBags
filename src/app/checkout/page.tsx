@@ -2,7 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import {
+  CheckoutAuthModal,
+  type CustomerProfilePrefill,
+} from "@/components/checkout/checkout-auth-modal";
 import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
 import { Container } from "@/components/ui/container";
@@ -10,6 +14,7 @@ import { WhatsAppIcon } from "@/components/ui/icons";
 import { useCart } from "@/lib/cartContext";
 import { DELIVERY_METHODS, GHANA_REGIONS, type DeliveryMethodId } from "@/lib/delivery";
 import { formatPrice } from "@/lib/format";
+import { supabase } from "@/lib/supabaseClient";
 
 interface OrderConfirmation {
   orderReference: string;
@@ -54,6 +59,47 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState<OrderConfirmation | null>(null);
   const [copied, setCopied] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [isSignedInCustomer, setIsSignedInCustomer] = useState(false);
+
+  const applyPrefill = (prefill: CustomerProfilePrefill) => {
+    if (prefill.fullName) setFullName(prefill.fullName);
+    if (prefill.whatsapp) setWhatsapp(prefill.whatsapp);
+    if (prefill.address) setAddress(prefill.address);
+    if (prefill.city) setCity(prefill.city);
+    if (prefill.region) setRegion(prefill.region);
+    setIsSignedInCustomer(true);
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    supabase.auth
+      .getUser()
+      .then(({ data }) => {
+        if (cancelled) return;
+        if (data.user) {
+          const meta = (data.user.user_metadata ?? {}) as Record<string, unknown>;
+          applyPrefill({
+            fullName: String(meta.full_name ?? ""),
+            whatsapp: String(meta.whatsapp ?? ""),
+            address: String(meta.address ?? ""),
+            city: String(meta.city ?? ""),
+            region: String(meta.region ?? "Greater Accra"),
+          });
+        } else if (
+          typeof window !== "undefined" &&
+          new URLSearchParams(window.location.search).get("guest") !== "1"
+        ) {
+          setAuthModalOpen(true);
+        }
+      })
+      .catch(() => {
+        // ignore
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const validateClient = () => {
     const errors: Record<string, string> = {};
@@ -184,9 +230,7 @@ export default function CheckoutPage() {
                   </div>
                   <div className="flex justify-between text-muted-foreground">
                     <span>Delivery fee</span>
-                    <span>
-                      {confirmation.deliveryFee === 0 ? "Free" : formatPrice(confirmation.deliveryFee)}
-                    </span>
+                    <span>Negotiated after sale</span>
                   </div>
                   <div className="flex justify-between font-serif text-xl text-foreground border-t border-border pt-2">
                     <span>Total Due</span>
@@ -283,6 +327,12 @@ export default function CheckoutPage() {
                     noValidate
                     className="lg:col-span-7 rounded-xl border border-border bg-card p-6 sm:p-8 space-y-5"
                   >
+                    {isSignedInCustomer ? (
+                      <div className="rounded-lg border border-accent/40 bg-muted/40 px-4 py-2.5 font-sans text-xs text-foreground">
+                        Signed in — your saved details have been auto-filled. You can edit any field below.
+                      </div>
+                    ) : null}
+
                     {submitError ? (
                       <div
                         role="alert"
@@ -516,7 +566,7 @@ export default function CheckoutPage() {
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Delivery fee</span>
-                        <span>{deliveryFee === 0 ? "Free" : formatPrice(deliveryFee)}</span>
+                        <span>Negotiated after sale</span>
                       </div>
                       <div className="flex justify-between border-t border-border pt-3 font-serif text-xl text-foreground">
                         <span>Total</span>
@@ -535,6 +585,15 @@ export default function CheckoutPage() {
         </Container>
       </main>
       <Footer />
+      <CheckoutAuthModal
+        open={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        onGuestContinue={() => setAuthModalOpen(false)}
+        onAuthenticated={(prefill) => {
+          applyPrefill(prefill);
+          setAuthModalOpen(false);
+        }}
+      />
     </div>
   );
 }

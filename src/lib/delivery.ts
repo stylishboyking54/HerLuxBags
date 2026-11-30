@@ -61,22 +61,14 @@ export interface DeliveryFeeConfig {
  * Authoritative delivery fee calculation shared by UI preview and /api/checkout.
  */
 export function calculateDeliveryFee(
-  method: DeliveryMethodId,
-  subtotal: number,
-  config?: DeliveryFeeConfig,
+  _method: DeliveryMethodId,
+  _subtotal: number,
+  _config?: DeliveryFeeConfig,
 ): number {
-  if (method === "boutique_pickup") return 0;
-
-  const threshold = config?.freeDeliveryThreshold ?? 1500;
-  if (subtotal >= threshold && threshold > 0) {
-    return 0;
-  }
-
-  if (method === "accra_dispatch") {
-    return config?.standardDeliveryFee ?? 50;
-  }
-
-  return config?.expressDeliveryFee ?? 100;
+  void _method;
+  void _subtotal;
+  void _config;
+  return 0;
 }
 
 export function getDeliveryMethodLabel(method: string): string {

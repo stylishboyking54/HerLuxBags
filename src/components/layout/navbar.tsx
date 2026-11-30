@@ -2,34 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
 import { NAV_LINKS, SITE_BRAND } from "@/data/homepage";
 import { Container } from "@/components/ui/container";
-import { CloseIcon, MenuIcon, ShoppingBagIcon } from "@/components/ui/icons";
+import { ShoppingBagIcon } from "@/components/ui/icons";
 import { useCart } from "@/lib/cartContext";
 import { cn } from "@/lib/utils";
 
 /**
- * HerLuxBags Navbar matching @components/Navbar.jsx:
- * Announcement bar + 3-column header (links | centered wordmark | utility icons + bag).
+ * HerLuxBags Navbar:
+ * 3-column header (desktop links | centered wordmark | utility icons + bag) + mobile bottom bar.
  */
 export function Navbar() {
   const pathname = usePathname();
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { itemCount, hydrated } = useCart();
-
-  useEffect(() => {
-    if (!isMobileMenuOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsMobileMenuOpen(false);
-    };
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [isMobileMenuOpen]);
 
   const isNavActive = (href: string) => {
     if (href === "/") return pathname === "/";
@@ -45,23 +30,8 @@ export function Navbar() {
       <div className="bg-background/95 backdrop-blur border-b border-border">
         <Container>
           <div className="flex items-center justify-between py-3 lg:py-3.5 gap-6">
-            {/* Left — mobile hamburger OR desktop nav links */}
+            {/* Left — desktop nav links */}
             <div className="flex items-center flex-1 space-x-6">
-              
-              <button
-                type="button"
-                aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
-                aria-expanded={isMobileMenuOpen}
-                onClick={() => setIsMobileMenuOpen((v) => !v)}
-                className="lg:hidden flex items-center justify-center text-foreground p-1"
-              >
-                {isMobileMenuOpen ? (
-                  <CloseIcon className="h-5 w-5" />
-                ) : (
-                  <MenuIcon className="h-5 w-5" />
-                )}
-              </button>
-
               <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-6 xl:gap-7">
                 {NAV_LINKS.map((item) => {
                   const active = isNavActive(item.href);
@@ -132,95 +102,88 @@ export function Navbar() {
         </Container>
       </div>
 
-      {/* Mobile nav drawer */}
-      {isMobileMenuOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Mobile navigation"
-          className="animate-drawer-in fixed inset-0 z-50 bg-background lg:hidden flex flex-col"
-        >
-          <div className="flex items-center justify-between px-5 sm:px-8 py-4 border-b border-border">
-            <span className="font-serif text-xl tracking-[0.24em] uppercase text-foreground">
-              {SITE_BRAND.name}
-            </span>
-            <button
-              type="button"
-              aria-label="Close menu"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="p-2 text-foreground"
-            >
-              <CloseIcon className="h-6 w-6" />
-            </button>
-          </div>
-
-          <nav aria-label="Mobile navigation" className="flex-1 overflow-y-auto px-6 py-4 border-b border-border">
-            <ul className="divide-y divide-border">
-              {NAV_LINKS.map((item) => (
-                <li key={item.label}>
-                  <Link
-                    href={item.href}
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className="flex min-h-[52px] items-center justify-between font-serif text-2xl text-foreground hover:text-accent transition-colors"
-                  >
-                    <span>{item.label}</span>
-                    <span className="font-sans text-xs tracking-[0.2em] text-accent uppercase">
-                      Explore
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
-          <div className="p-6 space-y-3">
-            <Link
-              href="/cart"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground rounded-full py-3.5 font-sans text-sm font-medium"
-            >
-              <ShoppingBagIcon className="h-4 w-4" />
-              View Bag{hydrated && itemCount > 0 ? ` (${itemCount})` : ""}
-            </Link>
-            <p className="text-center font-sans text-xs tracking-wide text-muted-foreground">
-              {SITE_BRAND.name} — {SITE_BRAND.tagline}
-            </p>
-          </div>
-        </div>
-      )}
       {/* Mobile bottom navigation bar */}
       <nav
         aria-label="Mobile bottom navigation"
         className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-card/95 backdrop-blur px-2 py-1.5"
       >
         <div className="grid grid-cols-5 gap-1">
-          {NAV_LINKS.map((item) => {
-            const active = isNavActive(item.href);
-            return (
-              <Link
-                key={item.label}
-                href={item.href}
-                className={cn(
-                  "flex flex-col items-center justify-center rounded-lg py-1.5 font-sans text-[11px] font-medium transition-colors",
-                  active
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
+          <Link
+            href="/"
+            className={cn(
+              "flex flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 font-sans text-[10px] font-medium transition-colors",
+              pathname === "/"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+              <path d="M3 10.5 12 3l9 7.5" />
+              <path d="M5 9.5V20h14V9.5" />
+            </svg>
+            <span>Home</span>
+          </Link>
+
+          <Link
+            href="/shop"
+            className={cn(
+              "flex flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 font-sans text-[10px] font-medium transition-colors",
+              pathname === "/shop"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" />
+            </svg>
+            <span>Shop</span>
+          </Link>
+
           <Link
             href="/cart"
             className={cn(
-              "flex flex-col items-center justify-center rounded-lg py-1.5 font-sans text-[11px] font-medium transition-colors",
+              "flex flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 font-sans text-[10px] font-medium transition-colors",
               pathname === "/cart"
                 ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
+            <ShoppingBagIcon className="h-4 w-4" />
             <span>Bag{hydrated && itemCount > 0 ? ` (${itemCount})` : ""}</span>
+          </Link>
+
+          <Link
+            href="/contact"
+            className={cn(
+              "flex flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 font-sans text-[10px] font-medium transition-colors",
+              pathname === "/contact"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+            <span>Contact</span>
+          </Link>
+
+          <Link
+            href="/profile"
+            className={cn(
+              "flex flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 font-sans text-[10px] font-medium transition-colors",
+              pathname === "/profile"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6" />
+            </svg>
+            <span>Profile</span>
           </Link>
         </div>
       </nav>

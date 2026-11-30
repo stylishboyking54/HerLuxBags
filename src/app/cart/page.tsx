@@ -2,6 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { CheckoutAuthModal } from "@/components/checkout/checkout-auth-modal";
 import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
 import { Container } from "@/components/ui/container";
@@ -9,8 +12,12 @@ import { ArrowRightIcon, ShoppingBagIcon } from "@/components/ui/icons";
 import { useCart } from "@/lib/cartContext";
 import { DELIVERY_METHODS } from "@/lib/delivery";
 import { formatPrice } from "@/lib/format";
+import { supabase } from "@/lib/supabaseClient";
 
 export default function CartPage() {
+  const router = useRouter();
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [checkingAuth, setCheckingAuth] = useState(false);
   const {
     items,
     hydrated,
@@ -77,19 +84,9 @@ export default function CartPage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               {/* Bag Items */}
               <div className="lg:col-span-7 space-y-4">
-                {remainingForFree > 0 ? (
-                  <div className="rounded-xl border border-border bg-card px-4 py-3 font-sans text-xs text-muted-foreground">
-                    Add{" "}
-                    <span className="font-medium text-foreground">
-                      {formatPrice(remainingForFree)}
-                    </span>{" "}
-                    more to unlock complimentary Accra &amp; nationwide delivery (orders {formatPrice(freeThreshold)}+).
-                  </div>
-                ) : (
-                  <div className="rounded-xl border border-accent/40 bg-card px-4 py-3 font-sans text-xs text-foreground">
-                    Complimentary delivery unlocked on your order.
-                  </div>
-                )}
+                <div className="rounded-xl border border-border bg-card px-4 py-3 font-sans text-xs text-muted-foreground">
+                  Delivery fee will be negotiated after sale based on your location and preferred courier.
+                </div>
 
                 <div className="rounded-xl border border-border bg-card divide-y divide-border overflow-hidden">
                   {items.map((item) => (
@@ -247,9 +244,7 @@ export default function CartPage() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Delivery fee</span>
-                    <span className="font-medium text-foreground">
-                      {deliveryFee === 0 ? "Free" : formatPrice(deliveryFee)}
-                    </span>
+                    <span className="font-medium text-foreground">Negotiated after sale</span>
                   </div>
                   <div className="flex justify-between border-t border-border pt-3 font-serif text-xl text-foreground">
                     <span>Estimated Total</span>
@@ -258,13 +253,29 @@ export default function CartPage() {
                 </div>
 
                 <div className="space-y-2.5 pt-1">
-                  <Link
-                    href="/checkout"
-                    className="w-full flex items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground py-3.5 px-6 font-sans text-xs font-medium tracking-[0.16em] uppercase hover:opacity-90 transition-opacity"
+                  <button
+                    type="button"
+                    disabled={checkingAuth}
+                    onClick={async () => {
+                      setCheckingAuth(true);
+                      try {
+                        const { data } = await supabase.auth.getUser();
+                        if (data.user) {
+                          router.push("/checkout");
+                        } else {
+                          setAuthModalOpen(true);
+                        }
+                      } catch {
+                        setAuthModalOpen(true);
+                      } finally {
+                        setCheckingAuth(false);
+                      }
+                    }}
+                    className="w-full flex items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground py-3.5 px-6 font-sans text-xs font-medium tracking-[0.16em] uppercase hover:opacity-90 transition-opacity disabled:opacity-50"
                   >
-                    <span>Proceed to Checkout</span>
+                    <span>{checkingAuth ? "Checking…" : "Proceed to Checkout"}</span>
                     <ArrowRightIcon className="h-4 w-4" />
-                  </Link>
+                  </button>
                   <Link
                     href="/shop"
                     className="w-full flex items-center justify-center rounded-full border border-border bg-background py-3 px-6 font-sans text-xs font-medium tracking-[0.14em] uppercase text-foreground hover:bg-muted transition-colors"
@@ -282,6 +293,18 @@ export default function CartPage() {
         </Container>
       </main>
       <Footer />
+      <CheckoutAuthModal
+        open={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        onGuestContinue={() => {
+          setAuthModalOpen(false);
+          router.push("/checkout?guest=1");
+        }}
+        onAuthenticated={() => {
+          setAuthModalOpen(false);
+          router.push("/checkout");
+        }}
+      />
     </div>
   );
 }

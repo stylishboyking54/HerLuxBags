@@ -160,7 +160,7 @@ export default async function DigitalReceiptPage({
                 <span className="text-muted-foreground">Delivery Fee</span>
                 <span>
                   {Number(order.delivery_fee) === 0
-                    ? "Free"
+                    ? "Negotiated after sale"
                     : formatPrice(Number(order.delivery_fee))}
                 </span>
               </div>
