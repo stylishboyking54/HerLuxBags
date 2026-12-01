@@ -58,7 +58,7 @@ export function Footer() {
               <Link
                 href="/#social"
                 aria-label="WhatsApp"
-                className="w-10 h-10 rounded-full bg-accent border border-accent flex items-center justify-center text-accent-foreground hover:opacity-90 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="w-10 h-10 rounded-full border border-primary-foreground/25 flex items-center justify-center hover:border-primary-foreground/60 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <WhatsAppIcon className="h-4 w-4" />
               </Link>
