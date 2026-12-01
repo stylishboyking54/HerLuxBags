@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Container } from "@/components/ui/container";
 import { ShoppingBagIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { ProductCard } from "@/components/ui/product-card";
@@ -37,6 +37,15 @@ export function ProductDetailView({
       : [...SHOE_SIZES];
 
   const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [isGalleryPaused, setIsGalleryPaused] = useState(false);
+
+  useEffect(() => {
+    if (gallery.length <= 1 || isGalleryPaused) return;
+    const timer = setInterval(() => {
+      setActiveImageIdx((prev) => (prev + 1) % gallery.length);
+    }, 3500);
+    return () => clearInterval(timer);
+  }, [gallery.length, isGalleryPaused]);
   const [selectedColor, setSelectedColor] = useState(
     product.colorOptions[0] ?? "#24211F",
   );
@@ -94,7 +103,11 @@ export function ProductDetailView({
         {/* Main 2-Column Product Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           {/* Left: Gallery */}
-          <div className="animate-fade-up lg:col-span-5 space-y-4">
+          <div
+            className="animate-fade-up lg:col-span-5 space-y-4"
+            onMouseEnter={() => setIsGalleryPaused(true)}
+            onMouseLeave={() => setIsGalleryPaused(false)}
+          >
             <div className="relative aspect-[4/5] w-full max-w-md mx-auto lg:max-w-none overflow-hidden rounded-xl border border-border bg-muted">
               <Image
                 src={activeImage.url}

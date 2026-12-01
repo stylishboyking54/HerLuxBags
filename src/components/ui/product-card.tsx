@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRightIcon, ShoppingBagIcon } from "@/components/ui/icons";
 import { useCart } from "@/lib/cartContext";
 import { formatPrice } from "@/lib/format";
@@ -27,9 +27,23 @@ export function ProductCard({
 }: ProductCardProps) {
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
+  const [activeImgIdx, setActiveImgIdx] = useState(0);
   const { addItem } = useCart();
   const categoryLabel = product.category === "handbags" ? "Handbags" : "Shoes";
   const isSoldOut = product.stockQuantity === 0;
+  const gallery =
+    product.gallery && product.gallery.length > 0
+      ? product.gallery
+      : [{ url: product.imageSrc, alt: product.imageAlt }];
+  const activeImage = gallery[activeImgIdx] ?? gallery[0];
+
+  useEffect(() => {
+    if (gallery.length <= 1) return;
+    const timer = setInterval(() => {
+      setActiveImgIdx((prev) => (prev + 1) % gallery.length);
+    }, 3500);
+    return () => clearInterval(timer);
+  }, [gallery.length]);
 
   const handleQuickAdd = () => {
     if (isSoldOut) return;
@@ -64,14 +78,28 @@ export function ProductCard({
           className="block h-full w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <Image
-            src={product.imageSrc}
-            alt={product.imageAlt}
+            src={activeImage.url}
+            alt={activeImage.alt}
             fill
             priority={priority}
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
             className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
           />
         </Link>
+
+        {gallery.length > 1 ? (
+          <div className="pointer-events-none absolute bottom-2 inset-x-0 flex justify-center gap-1">
+            {gallery.map((_, idx) => (
+              <span
+                key={idx}
+                className={cn(
+                  "h-1.5 rounded-full transition-all",
+                  idx === activeImgIdx ? "w-4 bg-white" : "w-1.5 bg-white/60",
+                )}
+              />
+            ))}
+          </div>
+        ) : null}
 
         {product.badge ? (
           <span className="pointer-events-none absolute top-2.5 left-2.5 bg-background/95 backdrop-blur-xs font-sans text-[9px] font-medium tracking-[0.12em] uppercase px-2.5 py-0.5 rounded-full text-foreground">

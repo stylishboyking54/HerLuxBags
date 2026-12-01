@@ -1,14 +1,62 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { HERO_CONTENT } from "@/data/homepage";
 import { Container } from "@/components/ui/container";
 import { ArrowRightIcon, WhatsAppIcon } from "@/components/ui/icons";
 
+const HERO_SLIDES = [
+  {
+    src: HERO_CONTENT.imageSrc,
+    alt: HERO_CONTENT.imageAlt,
+    label: HERO_CONTENT.heroPieceLabel,
+    href: HERO_CONTENT.heroPieceHref,
+  },
+  {
+    src: "/images/product-bag-aurelia.jpg",
+    alt: "Aurelia structured warm ivory leather top-handle tote bag",
+    label: "Aurelia Top-Handle Tote — GH₵1,850",
+    href: "/products/aurelia-top-handle-tote",
+  },
+  {
+    src: "/images/product-bag-seraphina.jpg",
+    alt: "Seraphina deep espresso leather box crossbody bag",
+    label: "Seraphina Box Crossbody — GH₵1,650",
+    href: "/products/seraphina-box-crossbody",
+  },
+  {
+    src: "/images/product-shoe-celeste.jpg",
+    alt: "Celeste warm ivory pointed-toe leather slingback heels",
+    label: "Celeste Pointed Slingback — GH₵1,280",
+    href: "/products/celeste-pointed-slingback",
+  },
+  {
+    src: "/images/product-bag-lumiere.jpg",
+    alt: "Lumière champagne crescent leather shoulder bag",
+    label: "Lumière Crescent Shoulder — GH₵1,550",
+    href: "/products/lumiere-crescent-shoulder",
+  },
+] as const;
+
 /**
  * Hero section matching @screens/home.jsx:
- * Contained split card (copy left, editorial image right) + delivery/authenticity strip below.
+ * Contained split card (copy left, auto-scrolling editorial carousel right) + delivery/authenticity strip below.
  */
 export function HeroSection() {
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (paused) return;
+    const timer = setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [paused]);
+
+  const currentSlide = HERO_SLIDES[activeSlide] ?? HERO_SLIDES[0];
   return (
     <section
       aria-labelledby="hero-heading"
@@ -62,16 +110,36 @@ export function HeroSection() {
             </div>
           </div>
 
-          {/* Image Column */}
-          <div className="animate-fade-up-delayed relative order-1 lg:order-2 min-h-[300px] sm:min-h-[360px] lg:min-h-[460px] bg-muted">
+          {/* Image Carousel Column */}
+          <div
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+            className="animate-fade-up-delayed relative order-1 lg:order-2 min-h-[300px] sm:min-h-[360px] lg:min-h-[460px] bg-muted overflow-hidden"
+          >
             <Image
-              src={HERO_CONTENT.imageSrc}
-              alt={HERO_CONTENT.imageAlt}
+              key={currentSlide.src}
+              src={currentSlide.src}
+              alt={currentSlide.alt}
               fill
               priority
               sizes="(max-width: 1024px) 100vw, 50vw"
-              className="object-cover"
+              className="object-cover transition-opacity duration-700"
             />
+
+            {/* Slide dots */}
+            <div className="absolute top-4 right-4 flex items-center gap-1.5 rounded-full bg-background/85 backdrop-blur px-2.5 py-1.5">
+              {HERO_SLIDES.map((slide, idx) => (
+                <button
+                  key={slide.src}
+                  type="button"
+                  aria-label={`Show slide ${idx + 1}`}
+                  onClick={() => setActiveSlide(idx)}
+                  className={`h-1.5 rounded-full transition-all ${
+                    idx === activeSlide ? "w-4 bg-foreground" : "w-1.5 bg-foreground/35"
+                  }`}
+                />
+              ))}
+            </div>
 
             <div className="absolute bottom-4 left-4 right-4 bg-background/92 backdrop-blur rounded-lg px-4 py-3 flex items-center justify-between gap-3">
               <div className="min-w-0">
@@ -79,11 +147,11 @@ export function HeroSection() {
                   Hero piece
                 </p>
                 <p className="font-serif text-base text-foreground mt-0.5 truncate">
-                  {HERO_CONTENT.heroPieceLabel}
+                  {currentSlide.label}
                 </p>
               </div>
               <Link
-                href={HERO_CONTENT.heroPieceHref}
+                href={currentSlide.href}
                 aria-label="View hero piece details"
                 className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0 hover:opacity-90 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
