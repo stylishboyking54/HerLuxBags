@@ -52,7 +52,7 @@ export function HeroSection() {
     if (paused) return;
     const timer = setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, 4000);
+    }, 3000);
     return () => clearInterval(timer);
   }, [paused]);
 
@@ -116,15 +116,23 @@ export function HeroSection() {
             onMouseLeave={() => setPaused(false)}
             className="animate-fade-up-delayed relative order-1 lg:order-2 min-h-[300px] sm:min-h-[360px] lg:min-h-[460px] bg-muted overflow-hidden"
           >
-            <Image
-              key={currentSlide.src}
-              src={currentSlide.src}
-              alt={currentSlide.alt}
-              fill
-              priority
-              sizes="(max-width: 1024px) 100vw, 50vw"
-              className="object-cover transition-opacity duration-700"
-            />
+            <div
+              className="flex h-full min-h-[300px] sm:min-h-[360px] lg:min-h-[460px] transition-transform duration-700 ease-out"
+              style={{ transform: `translateX(-${activeSlide * 100}%)` }}
+            >
+              {HERO_SLIDES.map((slide, idx) => (
+                <div key={slide.src} className="relative w-full h-full min-h-[300px] sm:min-h-[360px] lg:min-h-[460px] shrink-0">
+                  <Image
+                    src={slide.src}
+                    alt={slide.alt}
+                    fill
+                    priority={idx === 0}
+                    sizes="(max-width: 1024px) 100vw, 50vw"
+                    className="object-cover"
+                  />
+                </div>
+              ))}
+            </div>
 
             {/* Slide dots */}
             <div className="absolute top-4 right-4 flex items-center gap-1.5 rounded-full bg-background/85 backdrop-blur px-2.5 py-1.5">
