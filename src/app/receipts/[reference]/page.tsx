@@ -159,9 +159,9 @@ export default async function DigitalReceiptPage({
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Delivery Fee</span>
                 <span>
-                  {Number(order.delivery_fee) === 0
-                    ? "Negotiated after sale"
-                    : formatPrice(Number(order.delivery_fee))}
+                  {Number(order.delivery_fee) > 0
+                    ? formatPrice(Number(order.delivery_fee))
+                    : "Negotiated on WhatsApp"}
                 </span>
               </div>
               <div className="flex justify-between border-t border-border pt-3 font-serif text-xl text-foreground">

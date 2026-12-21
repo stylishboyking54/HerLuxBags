@@ -5,30 +5,35 @@ export interface DeliveryMethodOption {
   label: string;
   eta: string;
   description: string;
-  baseFee: number;
 }
 
+/**
+ * How the shop intends to get the bag to the customer.
+ *
+ * HerLuxBags takes purchase requests rather than card payments, so delivery is
+ * arranged and priced by hand on WhatsApp once the request is in. These entries
+ * describe the option and its turnaround and carry no price: nothing here
+ * contributes to an order total, and orders store delivery_fee = 0 until an
+ * admin records a negotiated figure against a confirmed order.
+ */
 export const DELIVERY_METHODS: DeliveryMethodOption[] = [
   {
     id: "accra_dispatch",
     label: "Accra Rider Dispatch",
     eta: "Same day / 24h",
     description: "Hand-delivered across Accra & Tema with digital receipt.",
-    baseFee: 50,
   },
   {
     id: "nationwide_courier",
     label: "Nationwide Express Courier",
     eta: "24 – 48h",
     description: "Insured courier parcel delivery across all Ghana regions.",
-    baseFee: 100,
   },
   {
     id: "boutique_pickup",
     label: "East Legon Boutique Pickup",
     eta: "Ready in 2h",
     description: "Collect in person at East Legon, Accra (Tue – Sat, 10am – 7pm).",
-    baseFee: 0,
   },
 ];
 
@@ -50,26 +55,6 @@ export const GHANA_REGIONS = [
   "Bono East",
   "Ahafo",
 ] as const;
-
-export interface DeliveryFeeConfig {
-  standardDeliveryFee?: number;
-  expressDeliveryFee?: number;
-  freeDeliveryThreshold?: number;
-}
-
-/**
- * Authoritative delivery fee calculation shared by UI preview and /api/checkout.
- */
-export function calculateDeliveryFee(
-  _method: DeliveryMethodId,
-  _subtotal: number,
-  _config?: DeliveryFeeConfig,
-): number {
-  void _method;
-  void _subtotal;
-  void _config;
-  return 0;
-}
 
 export function getDeliveryMethodLabel(method: string): string {
   return DELIVERY_METHODS.find((m) => m.id === method)?.label ?? method;

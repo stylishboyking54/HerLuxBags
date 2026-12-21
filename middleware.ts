@@ -1,8 +1,6 @@
-import { createClient } from "@supabase/supabase-js";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-
-const ADMIN_COOKIE_NAME = "hlb_admin_token";
+import { ADMIN_COOKIE_NAME, verifyAdminToken } from "@/lib/adminGuard";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -45,22 +43,12 @@ export async function middleware(request: NextRequest) {
     return reject();
   }
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  if (!supabaseUrl || !supabaseAnonKey) {
-    return reject();
-  }
-
-  try {
-    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
-    const { data, error } = await supabase.auth.getUser(token);
-    if (error || !data?.user) {
-      return reject();
-    }
-  } catch {
+  // The same check the admin pages and API routes apply: a valid Supabase JWT
+  // plus an active row in admin_profiles. Verifying only the JWT here let any
+  // signed-up Supabase user past middleware and into /admin/* layouts, leaving
+  // each route to enforce the profile check on its own.
+  const session = await verifyAdminToken(token);
+  if (!session) {
     return reject();
   }
 

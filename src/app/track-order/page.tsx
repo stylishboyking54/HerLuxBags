@@ -211,7 +211,9 @@ export default function TrackOrderPage() {
                   </p>
                   <p className="text-muted-foreground">
                     Subtotal: {formatPrice(order.subtotal)} · Delivery:{" "}
-                    {order.deliveryFee === 0 ? "Free" : formatPrice(order.deliveryFee)}
+                    {Number(order.deliveryFee) > 0
+                      ? formatPrice(order.deliveryFee)
+                      : "Negotiated on WhatsApp"}
                   </p>
                   <p className="font-serif text-lg text-foreground">
                     Total: {formatPrice(order.totalAmount)}

@@ -42,8 +42,6 @@ export default function CheckoutPage() {
     deliveryMethod,
     setDeliveryMethod,
     subtotal,
-    deliveryFee,
-    total,
     clearCart,
   } = useCart();
 
@@ -229,8 +227,8 @@ export default function CheckoutPage() {
                     <span>{formatPrice(confirmation.subtotal)}</span>
                   </div>
                   <div className="flex justify-between text-muted-foreground">
-                    <span>Delivery fee</span>
-                    <span>Negotiated after sale</span>
+                    <span>Delivery</span>
+                    <span>Negotiated on WhatsApp</span>
                   </div>
                   <div className="flex justify-between font-serif text-xl text-foreground border-t border-border pt-2">
                     <span>Total Due</span>
@@ -461,10 +459,6 @@ export default function CheckoutPage() {
                       <div className="space-y-2.5">
                         {DELIVERY_METHODS.map((method) => {
                           const active = deliveryMethod === method.id;
-                          const fee =
-                            method.id === "boutique_pickup" || subtotal >= 1500
-                              ? 0
-                              : method.baseFee;
                           return (
                             <label
                               key={method.id}
@@ -494,9 +488,6 @@ export default function CheckoutPage() {
                                   </p>
                                 </div>
                               </div>
-                              <span className="font-sans text-xs font-medium text-foreground shrink-0">
-                                {fee === 0 ? "Free" : formatPrice(fee)}
-                              </span>
                             </label>
                           );
                         })}
@@ -565,12 +556,12 @@ export default function CheckoutPage() {
                         <span>{formatPrice(subtotal)}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-muted-foreground">Delivery fee</span>
-                        <span>Negotiated after sale</span>
+                        <span className="text-muted-foreground">Delivery</span>
+                        <span>Negotiated on WhatsApp</span>
                       </div>
                       <div className="flex justify-between border-t border-border pt-3 font-serif text-xl text-foreground">
-                        <span>Total</span>
-                        <span>{formatPrice(total)}</span>
+                        <span>Total (items)</span>
+                        <span>{formatPrice(subtotal)}</span>
                       </div>
                     </div>
 

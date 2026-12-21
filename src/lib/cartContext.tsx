@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { calculateDeliveryFee, type DeliveryMethodId } from "@/lib/delivery";
+import type { DeliveryMethodId } from "@/lib/delivery";
 
 export interface CartItem {
   key: string;
@@ -46,8 +46,6 @@ interface CartContextValue {
   removeItem: (key: string) => void;
   clearCart: () => void;
   subtotal: number;
-  deliveryFee: number;
-  total: number;
 }
 
 const STORAGE_KEY = "herluxbags_cart_v1";
@@ -184,13 +182,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [items],
   );
 
-  const deliveryFee = useMemo(() => {
-    if (items.length === 0) return 0;
-    return calculateDeliveryFee(deliveryMethod, subtotal);
-  }, [items.length, deliveryMethod, subtotal]);
-
-  const total = subtotal + deliveryFee;
-
   const value = useMemo<CartContextValue>(
     () => ({
       items,
@@ -203,8 +194,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
       removeItem,
       clearCart,
       subtotal,
-      deliveryFee,
-      total,
     }),
     [
       items,
@@ -217,8 +206,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
       removeItem,
       clearCart,
       subtotal,
-      deliveryFee,
-      total,
     ],
   );
 

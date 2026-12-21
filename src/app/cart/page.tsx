@@ -28,12 +28,7 @@ export default function CartPage() {
     removeItem,
     clearCart,
     subtotal,
-    deliveryFee,
-    total,
   } = useCart();
-
-  const freeThreshold = 1500;
-  const remainingForFree = Math.max(0, freeThreshold - subtotal);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -198,10 +193,6 @@ export default function CartPage() {
                   <div className="space-y-2">
                     {DELIVERY_METHODS.map((method) => {
                       const active = deliveryMethod === method.id;
-                      const effectiveFee =
-                        method.id === "boutique_pickup" || subtotal >= freeThreshold
-                          ? 0
-                          : method.baseFee;
                       return (
                         <label
                           key={method.id}
@@ -228,9 +219,6 @@ export default function CartPage() {
                               </p>
                             </div>
                           </div>
-                          <span className="font-sans text-xs font-medium text-foreground shrink-0">
-                            {effectiveFee === 0 ? "Free" : formatPrice(effectiveFee)}
-                          </span>
                         </label>
                       );
                     })}
@@ -243,12 +231,12 @@ export default function CartPage() {
                     <span className="font-medium text-foreground">{formatPrice(subtotal)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Delivery fee</span>
-                    <span className="font-medium text-foreground">Negotiated after sale</span>
+                    <span className="text-muted-foreground">Delivery</span>
+                    <span className="font-medium text-foreground">Negotiated on WhatsApp</span>
                   </div>
                   <div className="flex justify-between border-t border-border pt-3 font-serif text-xl text-foreground">
-                    <span>Estimated Total</span>
-                    <span>{formatPrice(total)}</span>
+                    <span>Total (items)</span>
+                    <span>{formatPrice(subtotal)}</span>
                   </div>
                 </div>
 

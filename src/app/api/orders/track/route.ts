@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { getDeliveryMethodLabel } from "@/lib/delivery";
+import { consumeRateLimit, getClientKey } from "@/lib/rateLimit";
 import {
   createReceiptToken,
   getReceiptNumber,
@@ -8,8 +9,25 @@ import {
 } from "@/lib/receiptToken";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
+// Mirrors generateOrderReference(): HLB-YYYYMMDD plus 6 hex characters.
+const ORDER_REFERENCE_PATTERN = /^HLB-\d{8}-[0-9A-F]{6}$/;
+const ATTEMPTS_PER_WINDOW = 10;
+const WINDOW_SECONDS = 60;
+
 export async function POST(request: NextRequest) {
   try {
+    const limit = consumeRateLimit(
+      getClientKey(request, "track"),
+      ATTEMPTS_PER_WINDOW,
+      WINDOW_SECONDS,
+    );
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "Too many attempts. Please wait a minute and try again." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } },
+      );
+    }
+
     const body = await request.json();
     const orderReference =
       typeof body.orderReference === "string"
@@ -21,6 +39,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "Both order reference and phone number are required." },
         { status: 400 },
+      );
+    }
+
+    // Rejected before the database lookup, with the same message a wrong
+    // reference gets, so nothing about which half failed is revealed.
+    if (!ORDER_REFERENCE_PATTERN.test(orderReference)) {
+      return NextResponse.json(
+        {
+          error:
+            "No matching order found. Please verify your order reference and WhatsApp/phone number.",
+        },
+        { status: 404 },
       );
     }
 

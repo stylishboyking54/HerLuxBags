@@ -33,6 +33,9 @@ export interface AdminOrderRow {
   status: string;
   payment_status: string;
   stock_deducted?: boolean;
+  reservation_active?: boolean;
+  reservation_expires_at?: string | null;
+  reservation_released_at?: string | null;
   receipt_token?: string;
   whatsapp_message: string | null;
   created_at: string;
@@ -144,6 +147,65 @@ export function OrdersManager({ initialOrders }: { initialOrders: AdminOrderRow[
     }
   };
 
+  /**
+   * Frees the units a pending request is holding without touching the request
+   * itself: the customer details stay on file and the order can still be
+   * confirmed later against live stock.
+   */
+  const releaseHold = async (order: AdminOrderRow) => {
+    setSaving(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/admin/orders", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: order.id, release_reservation: true }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setFeedback(json.error || "Failed to release the hold.");
+        return;
+      }
+      const patch = {
+        reservation_active: Boolean(json.reservation_active),
+        reservation_released_at: json.reservation_released_at ?? null,
+      };
+      setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, ...patch } : o)));
+      setSelectedOrder((prev) => (prev?.id === order.id ? { ...prev, ...patch } : prev));
+      setFeedback("Hold released for " + (order.order_reference || order.id) + ".");
+    } catch {
+      setFeedback("Network error while releasing the hold.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const sweepExpiredHolds = async () => {
+    setSaving(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/admin/orders", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ release_expired: true }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setFeedback(json.error || "Failed to release expired holds.");
+        return;
+      }
+      setFeedback(
+        json.released
+          ? "Released " + json.released + " expired hold(s). Reload to see updated stock."
+          : "No expired holds to release.",
+      );
+    } catch {
+      setFeedback("Network error while releasing expired holds.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="space-y-1">
@@ -179,6 +241,19 @@ export function OrdersManager({ initialOrders }: { initialOrders: AdminOrderRow[
             </option>
           ))}
         </select>
+        <div className="md:col-span-12 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            disabled={saving}
+            onClick={sweepExpiredHolds}
+            className="rounded-full border border-border bg-background px-4 py-2 font-sans text-xs font-medium text-foreground hover:bg-muted disabled:opacity-50"
+          >
+            Release Expired Holds
+          </button>
+          <span className="font-sans text-xs text-muted-foreground">
+            Frees stock held by requests whose reservation has run out.
+          </span>
+        </div>
       </div>
 
       <div className="rounded-xl border border-border bg-card overflow-hidden">
@@ -336,7 +411,11 @@ export function OrdersManager({ initialOrders }: { initialOrders: AdminOrderRow[
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Delivery fee</span>
-                <span>{formatPrice(Number(selectedOrder.delivery_fee))}</span>
+                <span>
+                  {Number(selectedOrder.delivery_fee) > 0
+                    ? formatPrice(Number(selectedOrder.delivery_fee))
+                    : "Negotiated on WhatsApp"}
+                </span>
               </div>
               <div className="flex justify-between font-semibold text-base border-t border-border pt-2">
                 <span>Total</span>
@@ -350,11 +429,30 @@ export function OrdersManager({ initialOrders }: { initialOrders: AdminOrderRow[
                 <span className="text-muted-foreground">
                   Inventory state:{" "}
                   <strong className="text-foreground">
-                    {selectedOrder.stock_deducted ? "Stock Deducted" : "Not Deducted"}
+                    {selectedOrder.stock_deducted
+                      ? "Stock Deducted"
+                      : selectedOrder.reservation_active
+                        ? "Held for this request"
+                        : "Not Deducted"}
                   </strong>
+                  {selectedOrder.reservation_active && selectedOrder.reservation_expires_at ? (
+                    <span className="text-muted-foreground">
+                      {" "}until {new Date(selectedOrder.reservation_expires_at).toLocaleString()}
+                    </span>
+                  ) : null}
                 </span>
                 {selectedOrder.order_reference ? (
                   <div className="flex flex-wrap gap-2">
+                    {selectedOrder.reservation_active ? (
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => releaseHold(selectedOrder)}
+                        className="rounded-full border border-amber-300 text-amber-800 px-3.5 py-1.5 font-medium hover:bg-amber-50 disabled:opacity-50"
+                      >
+                        Release Hold
+                      </button>
+                    ) : null}
                     <a
                       href={`/receipts/${encodeURIComponent(selectedOrder.order_reference)}${
                         selectedOrder.receipt_token

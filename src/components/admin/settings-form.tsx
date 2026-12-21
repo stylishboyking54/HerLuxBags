@@ -11,9 +11,6 @@ interface SettingsInitial {
   currency: string;
   whatsappNumber: string;
   boutiqueHours: string;
-  standardDeliveryFee: number;
-  expressDeliveryFee: number;
-  freeDeliveryThreshold: number;
   lowStockThreshold: number;
 }
 
@@ -159,53 +156,9 @@ export function SettingsForm({ initial }: { initial: SettingsInitial }) {
       </div>
 
       <div className="rounded-xl border border-border bg-card p-6 space-y-4">
-        <h2 className="font-serif text-xl text-foreground">Delivery &amp; Inventory Thresholds</h2>
+        <h2 className="font-serif text-xl text-foreground">Inventory Thresholds</h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label className="block font-sans text-xs font-medium uppercase tracking-wider">
-              Accra Dispatch Fee (GH₵)
-            </label>
-            <input
-              type="number"
-              min="0"
-              value={form.standardDeliveryFee}
-              onChange={(e) =>
-                setForm((p) => ({ ...p, standardDeliveryFee: Number(e.target.value) }))
-              }
-              className="w-full rounded-lg border border-border bg-background px-3.5 py-2 font-sans text-sm"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block font-sans text-xs font-medium uppercase tracking-wider">
-              Nationwide Express Fee (GH₵)
-            </label>
-            <input
-              type="number"
-              min="0"
-              value={form.expressDeliveryFee}
-              onChange={(e) =>
-                setForm((p) => ({ ...p, expressDeliveryFee: Number(e.target.value) }))
-              }
-              className="w-full rounded-lg border border-border bg-background px-3.5 py-2 font-sans text-sm"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block font-sans text-xs font-medium uppercase tracking-wider">
-              Free Delivery Threshold (GH₵)
-            </label>
-            <input
-              type="number"
-              min="0"
-              value={form.freeDeliveryThreshold}
-              onChange={(e) =>
-                setForm((p) => ({ ...p, freeDeliveryThreshold: Number(e.target.value) }))
-              }
-              className="w-full rounded-lg border border-border bg-background px-3.5 py-2 font-sans text-sm"
-            />
-          </div>
 
           <div className="space-y-1.5">
             <label className="block font-sans text-xs font-medium uppercase tracking-wider">

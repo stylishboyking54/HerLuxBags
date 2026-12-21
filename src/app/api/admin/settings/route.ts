@@ -35,9 +35,6 @@ export async function PATCH(request: NextRequest) {
     const meta = {
       whatsappNumber: String(body.whatsappNumber ?? "233557582114").replace(/[^0-9]/g, ""),
       boutiqueHours: String(body.boutiqueHours ?? "Tue – Sat, 10am – 7pm").trim(),
-      standardDeliveryFee: Math.max(0, Number(body.standardDeliveryFee ?? 50) || 0),
-      expressDeliveryFee: Math.max(0, Number(body.expressDeliveryFee ?? 100) || 0),
-      freeDeliveryThreshold: Math.max(0, Number(body.freeDeliveryThreshold ?? 1500) || 0),
       lowStockThreshold: Math.max(1, Number(body.lowStockThreshold ?? 5) || 5),
     };
 

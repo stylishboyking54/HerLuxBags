@@ -1,5 +1,5 @@
 -- HerLuxBags Full Idempotent Supabase Schema Setup
--- Run this in Supabase Dashboard -> SQL Editor if you have not pushed migrations via CLI.
+-- Run in Supabase Dashboard -> SQL Editor, then apply migrations/20261221_12_atomic_checkout_reservations.sql: checkout needs place_herlux_order and the reservation columns it adds.
 
 create extension if not exists pgcrypto;
 
@@ -323,3 +323,45 @@ begin
   return jsonb_build_object('order_id', p_order_id, 'status', 'cancelled', 'stock_restored', v_order.stock_deducted);
 end;
 $$;
+
+-- 13. Atomic checkout reservations — REQUIRED for /api/checkout to work
+--
+-- The storefront takes purchase requests, not card payments. Every request is
+-- placed through place_herlux_order, which locks the product rows, holds the
+-- units against products.reserved_quantity, and writes the order together with
+-- its line items in a single transaction. Abandoned holds expire, and a
+-- retried submission replays the order it already created instead of making a
+-- twin.
+--
+-- Its authoritative definition is
+--   supabase/migrations/20261221_12_atomic_checkout_reservations.sql
+-- Apply that file after this script. It is deliberately not duplicated here:
+-- 600+ lines of RPC bodies maintained in two places would drift, and the drift
+-- would show up as stock that does not match between the dashboard and the
+-- storefront.
+--
+-- Without migration 12 applied, checkout fails with a 500 — the RPC does not
+-- exist, nor do the columns it writes:
+--   products.reserved_quantity
+--   orders.reservation_active, reservation_expires_at, reservation_released_at
+--   orders.idempotency_key, orders.lead_source
+-- The storefront also reads reserved_quantity, so availability shown to
+-- shoppers is on-hand minus live holds and needs that column to exist.
+--
+-- Section 12 above defines confirm_herlux_order and cancel_herlux_order in
+-- their pre-reservation form. Migration 12 replaces both with versions that
+-- convert an existing hold into a sale rather than charging the shelf twice,
+-- and that refuse to confirm a request with no line items. Running 12 last is
+-- what makes the two halves agree.
+
+-- 14. product_variants — opt-in retirement, NOT part of a wholesale run
+--
+-- product_variants (section 4) is unused: the app sells by piece, with one
+-- admin-set price and one on-hand count per product, and colour/size travelling
+-- on the order line as descriptive text.
+--
+-- Retiring it is destructive, so it lives on its own in
+--   supabase/migrations/20261221_13_retire_product_variants.sql
+-- and is intentionally excluded from this script: someone running this file
+-- end to end should not drop a table by surprise. Leaving the table in place is
+-- harmless — nothing reads it — so skipping 13 is always safe.

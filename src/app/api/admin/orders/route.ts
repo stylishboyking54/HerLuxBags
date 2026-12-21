@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
   let query = supabaseAdmin
     .from("orders")
     .select(
-      "id, order_reference, customer_name, whatsapp_number, delivery_address, city, region, delivery_method, delivery_instructions, subtotal_amount, delivery_fee, total_amount, status, payment_status, stock_deducted, stock_deducted_at, stock_restored_at, whatsapp_message, created_at, updated_at, order_items(id, product_id, product_name, sku, selected_color, selected_size, quantity, unit_price, total_price)",
+      "id, order_reference, customer_name, whatsapp_number, delivery_address, city, region, delivery_method, delivery_instructions, subtotal_amount, delivery_fee, total_amount, status, payment_status, stock_deducted, stock_deducted_at, stock_restored_at, reservation_active, reservation_expires_at, reservation_released_at, whatsapp_message, created_at, updated_at, order_items(id, product_id, product_name, sku, selected_color, selected_size, quantity, unit_price, total_price)",
     )
     .order("created_at", { ascending: false });
 
@@ -66,6 +66,21 @@ export async function PATCH(request: NextRequest) {
 
   try {
     const body = await request.json();
+    // Sweeping expired holds needs no target order: it frees every request
+    // whose reservation has run out. Offered as a button so the dashboard can
+    // be brought in line on demand instead of waiting for the next checkout to
+    // do it opportunistically.
+    if (body.release_expired === true) {
+      const { data: released, error: sweepError } = await supabaseAdmin.rpc(
+        "release_expired_herlux_reservations",
+        { p_limit: 500 },
+      );
+      if (sweepError) {
+        return NextResponse.json({ error: sweepError.message }, { status: 400 });
+      }
+      return NextResponse.json({ released: Number(released ?? 0) });
+    }
+
     const id = typeof body.id === "string" ? body.id : "";
     if (!id) {
       return NextResponse.json({ error: "Order id is required." }, { status: 400 });
@@ -82,7 +97,25 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "Invalid payment status." }, { status: 400 });
     }
 
-    if (nextStatus === "cancelled") {
+    // Freeing a hold is deliberately not a status change: the lead stays on
+    // file and the request can still be confirmed later against live stock,
+    // but the units return to the storefront instead of sitting on a request
+    // the customer stopped answering.
+    if (body.release_reservation === true) {
+      if (nextStatus || nextPaymentStatus) {
+        return NextResponse.json(
+          { error: "Releasing a hold cannot be combined with a status change." },
+          { status: 400 },
+        );
+      }
+      const { error: releaseError } = await supabaseAdmin.rpc("release_herlux_reservation", {
+        p_order_id: id,
+        p_admin_id: auth.session.admin.id,
+      });
+      if (releaseError) {
+        return NextResponse.json({ error: releaseError.message }, { status: 400 });
+      }
+    } else if (nextStatus === "cancelled") {
       const { error: cancelError } = await supabaseAdmin.rpc("cancel_herlux_order", {
         p_order_id: id,
         p_admin_id: auth.session.admin.id,
@@ -123,7 +156,7 @@ export async function PATCH(request: NextRequest) {
     const { data: updated, error: fetchError } = await supabaseAdmin
       .from("orders")
       .select(
-        "id, order_reference, status, payment_status, stock_deducted, stock_deducted_at, stock_restored_at, updated_at",
+        "id, order_reference, status, payment_status, stock_deducted, stock_deducted_at, stock_restored_at, reservation_active, reservation_expires_at, reservation_released_at, updated_at",
       )
       .eq("id", id)
       .single();

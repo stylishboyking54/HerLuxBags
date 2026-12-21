@@ -34,9 +34,6 @@ export default async function AdminSettingsPage() {
           currency: data?.currency ?? "GHS",
           whatsappNumber: String(meta.whatsappNumber ?? "233557582114"),
           boutiqueHours: String(meta.boutiqueHours ?? "Tue – Sat, 10am – 7pm"),
-          standardDeliveryFee: Number(meta.standardDeliveryFee ?? 50),
-          expressDeliveryFee: Number(meta.expressDeliveryFee ?? 100),
-          freeDeliveryThreshold: Number(meta.freeDeliveryThreshold ?? 1500),
           lowStockThreshold: Number(meta.lowStockThreshold ?? 5),
         }}
       />

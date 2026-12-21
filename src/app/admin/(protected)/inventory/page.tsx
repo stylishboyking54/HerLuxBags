@@ -14,7 +14,7 @@ export default async function AdminInventoryPage() {
   const [productsRes, movementsRes] = await Promise.all([
     supabaseAdmin
       .from("products")
-      .select("id, name, sku, category, price, stock_quantity, published")
+      .select("id, name, sku, category, price, stock_quantity, reserved_quantity, published")
       .order("stock_quantity", { ascending: true }),
     supabaseAdmin
       .from("inventory_movements")

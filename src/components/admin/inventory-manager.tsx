@@ -11,6 +11,8 @@ export interface InventoryProductRow {
   category: string | null;
   price: number | string;
   stock_quantity: number;
+  /** Units committed to live purchase requests that have not been confirmed. */
+  reserved_quantity: number;
   published: boolean;
 }
 
@@ -42,9 +44,16 @@ export function InventoryManager({
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Availability is what the storefront gates "Add to bag" on: on-hand minus
+  // units live requests are holding. Filtering the dashboard on the raw count
+  // would show a bag as buyable that no shopper can actually order.
+  const availableOf = (p: InventoryProductRow) =>
+    Math.max(0, p.stock_quantity - (p.reserved_quantity ?? 0));
+
   const filteredProducts = products.filter((p) => {
-    if (filter === "low") return p.stock_quantity > 0 && p.stock_quantity <= 5;
-    if (filter === "sold_out") return p.stock_quantity === 0;
+    const available = availableOf(p);
+    if (filter === "low") return available > 0 && available <= 5;
+    if (filter === "sold_out") return available === 0;
     return true;
   });
 
@@ -129,7 +138,7 @@ export function InventoryManager({
             >
               {products.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name} ({p.stock_quantity} in stock)
+                  {p.name} ({availableOf(p)} available)
                 </option>
               ))}
             </select>
@@ -218,7 +227,9 @@ export function InventoryManager({
                   <th className="py-3 px-4">Product</th>
                   <th className="py-3 px-4">SKU</th>
                   <th className="py-3 px-4 text-right">Price</th>
-                  <th className="py-3 px-4 text-right">Available Stock</th>
+                  <th className="py-3 px-4 text-right">On Hand</th>
+                  <th className="py-3 px-4 text-right">Reserved</th>
+                  <th className="py-3 px-4 text-right">Available</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border font-sans text-sm">
@@ -231,7 +242,11 @@ export function InventoryManager({
                     </td>
                     <td className="py-3 px-4 text-xs text-muted-foreground">{p.sku}</td>
                     <td className="py-3 px-4 text-right">{formatPrice(Number(p.price))}</td>
-                    <td className="py-3 px-4 text-right font-medium">{p.stock_quantity}</td>
+                    <td className="py-3 px-4 text-right">{p.stock_quantity}</td>
+                    <td className="py-3 px-4 text-right text-muted-foreground">
+                      {p.reserved_quantity > 0 ? p.reserved_quantity : "—"}
+                    </td>
+                    <td className="py-3 px-4 text-right font-medium">{availableOf(p)}</td>
                   </tr>
                 ))}
               </tbody>

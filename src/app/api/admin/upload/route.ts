@@ -3,7 +3,20 @@ import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/adminAuth";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
-const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
+// The one source of truth for what may be uploaded: the set guards the
+// request, and the value decides the suffix written to storage. Deriving the
+// extension from the filename instead would let a PNG named exploit.php be
+// stored as .php in a public bucket. Supabase serves the declared content type,
+// so the practical impact is low, but a mismatched suffix invites proxy and
+// cache surprises and reads as a mistake to the next person.
+const EXTENSION_BY_TYPE = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/avif": "avif",
+} as const;
+
+const ALLOWED_TYPES = new Set<string>(Object.keys(EXTENSION_BY_TYPE));
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const BUCKET = "product-images";
 
@@ -41,7 +54,9 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+      // Reached only after the ALLOWED_TYPES guard above, so the lookup is
+      // defined; the cast states that rather than re-defaulting to a guess.
+      const ext = EXTENSION_BY_TYPE[file.type as keyof typeof EXTENSION_BY_TYPE];
       const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
       const objectPath = `products/${safeName}`;
       const buffer = Buffer.from(await file.arrayBuffer());
