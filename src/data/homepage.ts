@@ -27,7 +27,7 @@ export const HERO_CONTENT = {
   description:
     "Structured handbags and sculpted heels, curated in small batches and delivered with a digital receipt.",
   primaryCta: { label: "Shop the collection", href: "/shop" },
-  secondaryCta: { label: "WhatsApp us", href: "#social" },
+  secondaryCta: { label: "WhatsApp us", href: "https://wa.me/233557582114" },
   imageSrc: "/images/hero-editorial.jpg",
   imageAlt:
     "Structured espresso leather handbag and ivory slingback heels on warm travertine stone — HerLuxBags editorial",
@@ -237,7 +237,7 @@ export const SOCIAL_CHANNELS: SocialChannel[] = [
     description:
       "Message our concierge for close-up videos, styling guidance, and instant availability alerts shared first on Status.",
     ctaLabel: "WhatsApp us",
-    href: "#social",
+    href: "https://wa.me/233557582114",
   },
   {
     id: "tiktok",

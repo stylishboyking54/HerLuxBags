@@ -55,13 +55,15 @@ export function Footer() {
               >
                 <TikTokIcon className="h-4 w-4" />
               </a>
-              <Link
-                href="/#social"
+              <a
+                href="https://wa.me/233557582114"
+                target="_blank"
+                rel="noopener noreferrer"
                 aria-label="WhatsApp"
                 className="w-10 h-10 rounded-full border border-primary-foreground/25 flex items-center justify-center hover:border-primary-foreground/60 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <WhatsAppIcon className="h-4 w-4" />
-              </Link>
+              </a>
             </div>
           </div>
 
@@ -107,13 +109,15 @@ export function Footer() {
               <br />
               {SITE_BRAND.boutique.hours}
             </p>
-            <Link
-              href="/#social"
+            <a
+              href="https://wa.me/233557582114"
+              target="_blank"
+              rel="noopener noreferrer"
               className="mt-2 flex items-center justify-center gap-2 bg-accent text-accent-foreground rounded-full py-3 px-5 font-sans text-sm font-medium hover:opacity-90 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background"
             >
               <WhatsAppIcon className="h-4 w-4" />
               Chat on WhatsApp
-            </Link>
+            </a>
             <span className="font-sans text-xs opacity-50 text-center">
               {SITE_BRAND.whatsappNote}
             </span>
