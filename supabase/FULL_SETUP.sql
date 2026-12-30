@@ -1,5 +1,21 @@
 -- HerLuxBags Full Idempotent Supabase Schema Setup
--- Run in Supabase Dashboard -> SQL Editor, then apply migrations/20261221_12_atomic_checkout_reservations.sql: checkout needs place_herlux_order and the reservation columns it adds.
+--
+-- This file is the idempotent ALTERNATIVE to supabase/migrations/, for the
+-- Supabase SQL Editor when the CLI is not available. migrations/ is the
+-- canonical source; everything the application calls lives there, and this
+-- script reproduces only migrations 1-11.
+--
+-- Running this file alone leaves the store broken: /api/checkout returns 500
+-- because place_herlux_order does not exist yet.
+--
+-- Fresh database, either path:
+--
+--   A. supabase db push                -- applies migrations 1-13 in order
+--   B. this file in the SQL Editor,
+--      then migrations/20261221_12_atomic_checkout_reservations.sql
+--
+-- Path B stops at 12 on purpose. Migration 13 drops product_variants and is
+-- opt-in; see section 14 at the end of this file.
 
 create extension if not exists pgcrypto;
 

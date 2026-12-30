@@ -1,0 +1,50 @@
+# Render blueprint for HerLuxBags.
+#
+# Create the service from this file (New -> Blueprint) rather than as a plain
+# Web Service, so the build/start commands and the Node version arrive with it.
+#
+# The four Supabase/receipt variables are declared with `sync: false`: Render
+# then leaves whatever you typed in the dashboard alone instead of overwriting
+# it from this file on every deploy. They must be filled in BEFORE the first
+# deploy — NEXT_PUBLIC_* values are inlined into the client bundle at build
+# time, so a build made without them ships a storefront that cannot reach the
+# database. See DEPLOY.md.
+
+services:
+  - type: web
+    name: herluxbags
+    runtime: node
+    plan: free
+    region: ohio
+    repo: https://github.com/stylishboyking54/HerLuxBags.git
+    branch: main
+    autoDeploy: true
+    prAutoDeploy: true
+    rootDir: .
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      # Next 16 requires Node >= 20.9; Render's default for a new Node service
+      # is older than that, so pin it explicitly rather than relying on .nvmrc.
+      - key: NODE_VERSION
+        value: "22"
+
+      - key: NODE_ENV
+        value: production
+
+      # Public Supabase client — inlined into the browser bundle at build time.
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        sync: false
+
+      # Server-only. Never expose to the browser.
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+
+      # Server-only. Signs digital-receipt links; rotate independently of the
+      # service-role key so rotating that key does not invalidate links already
+      # sent to customers. Generate with: openssl rand -hex 32
+      - key: RECEIPT_SECRET
+        sync: false
