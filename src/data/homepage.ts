@@ -7,7 +7,7 @@ export const SITE_BRAND = {
     "Curated handbags and heels for the modern woman. Sourced with care, delivered with grace across Ghana.",
   deliveryThreshold: "GH₵1,500",
   boutique: {
-    address: "East Legon, Accra",
+    address: "Maamobi, Accra",
     hours: "Tue – Sat, 10am – 7pm",
     note: "Walk-ins welcome · VIP fittings by appointment",
   },
@@ -221,8 +221,8 @@ export const BRAND_STORY = {
     "Close-up of fine ivory and espresso leather craftsmanship with brushed champagne gold clasp",
   boutique: {
     eyebrow: "Visit the boutique",
-    headline: "Try it on in East Legon. Coffee is on us.",
-    body: "East Legon, Accra. Tue – Sat, 10am – 7pm. Walk-ins welcome, appointments for VIP fittings.",
+    headline: "Try it on in Maamobi, Accra. Coffee is on us.",
+    body: "Maamobi, Accra. Tue – Sat, 10am – 7pm. Walk-ins welcome, appointments for VIP fittings.",
     imageSrc: "/images/brand-atelier.jpg",
     imageAlt: "HerLuxBags boutique interior",
   },

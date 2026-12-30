@@ -219,7 +219,7 @@ insert into public.business_settings (site_name, tagline, address, phone, email,
 select
   'HerLuxBags',
   'Accra • Ghana',
-  'East Legon, Accra',
+  'Maamobi, Accra',
   '+233 55 758 2114',
   'concierge@herluxbags.com',
   'GHS',
