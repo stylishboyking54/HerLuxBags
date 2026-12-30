@@ -72,7 +72,7 @@ select
   'GHS',
   jsonb_build_object(
     'whatsappNumber', '233557582114',
-    'boutiqueHours', 'Tue – Sat, 10am – 7pm',
+    'boutiqueHours', 'Every day, 10am – 7pm',
     'standardDeliveryFee', 50,
     'expressDeliveryFee', 100,
     'freeDeliveryThreshold', 1500,

@@ -8,7 +8,7 @@ export const SITE_BRAND = {
   deliveryThreshold: "GH₵1,500",
   boutique: {
     address: "Maamobi, Accra",
-    hours: "Tue – Sat, 10am – 7pm",
+    hours: "Every day, 10am – 7pm",
     note: "Walk-ins welcome · VIP fittings by appointment",
   },
   whatsappNote: "Replies in under 1 hour",
@@ -222,7 +222,7 @@ export const BRAND_STORY = {
   boutique: {
     eyebrow: "Visit the boutique",
     headline: "Try it on in Maamobi, Accra. Coffee is on us.",
-    body: "Maamobi, Accra. Tue – Sat, 10am – 7pm. Walk-ins welcome, appointments for VIP fittings.",
+    body: "Maamobi, Accra. Every day, 10am – 7pm. Walk-ins welcome, appointments for VIP fittings.",
     imageSrc: "/images/brand-atelier.jpg",
     imageAlt: "HerLuxBags boutique interior",
   },

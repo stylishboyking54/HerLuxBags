@@ -33,7 +33,7 @@ export const DELIVERY_METHODS: DeliveryMethodOption[] = [
     id: "boutique_pickup",
     label: "Maamobi Boutique Pickup",
     eta: "Ready in 2h",
-    description: "Collect in person at Maamobi, Accra (Tue – Sat, 10am – 7pm).",
+    description: "Collect in person at Maamobi, Accra (Every day, 10am – 7pm).",
   },
 ];
 
