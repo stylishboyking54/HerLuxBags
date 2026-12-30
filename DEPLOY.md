@@ -10,22 +10,17 @@ Order of work: **1 → 2 → 3 → 4 → 5 → 6**. Steps 1–4 are the ones tha
 
 ## 1. Point the app at a real Supabase project
 
-`.env` currently holds a project URL that does not resolve:
+The app is already pointed at the current project:
 
 ```
-NEXT_PUBLIC_SUPABASE_URL=https://dancjgyonpyyphwuwdv.supabase.co
+NEXT_PUBLIC_SUPABASE_URL=https://yrobjcxbsuqeldgvqeku.supabase.co
 ```
 
-That hostname returns NXDOMAIN from authoritative nameservers, so the project
-ref is wrong, deleted, or from another account. Nothing else in this guide
-matters until it is replaced.
+That project was created empty — it has no tables yet, so steps 2 and 3 are what
+give it a schema and an administrator.
 
-To find the right one: **Supabase dashboard → your project → Project Settings →
-API → Project URL**, then copy the 20-character ref out of it. If you have more
-than one project, check which one actually holds the HerLuxBags tables before
-assuming.
-
-Put these four into `.env` (`.env.example` documents each one):
+If you ever need to swap projects, the values live in `.env` (`.env.example`
+documents each one):
 
 | Variable | Where it is used |
 |---|---|
@@ -34,7 +29,8 @@ Put these four into `.env` (`.env.example` documents each one):
 | `SUPABASE_SERVICE_ROLE_KEY` | server only — admin routes, checkout |
 | `RECEIPT_SECRET` | server only — signs receipt links |
 
-Generate the receipt secret fresh, do not reuse a key:
+The two `sb_` keys come from **dashboard → Project Settings → API**. Generate
+the receipt secret fresh, do not reuse a key:
 
 ```bash
 openssl rand -hex 32
@@ -50,40 +46,42 @@ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:3000/shop
 ```
 
 `200` means the database is reachable. An empty shop is fine at this stage —
-that just means no products are published yet.
+that just means no products are published yet. A 500 means steps 2 and 3 are
+not done.
 
 ## 2. Create the schema
 
-Two paths. **Path A is recommended**: it needs no CLI and is safe to re-run.
+Run **one file** in **dashboard → SQL Editor → New query → Run**:
 
-### Path A — SQL Editor (idempotent)
+```
+db/INITIAL_SCHEMA.sql
+```
 
-Run these two files, in this order, in **dashboard → SQL Editor**:
+That single file contains everything: `FULL_SETUP.sql` (schema, RLS policies,
+storage bucket, default business settings) followed by migration 12 (the atomic
+checkout functions). Every statement in it is idempotent, so re-running it on a
+partly-created database is safe.
+
+Migration 12 is in there because it is required, not optional: checkout calls
+`place_herlux_order`, and the storefront reads `products.reserved_quantity`.
+Without it, product pages show no stock and `/api/checkout` returns 500.
+
+Migration 13 (retire `product_variants`) is deliberately excluded — it drops a
+table and is optional. Leaving `product_variants` in place is harmless, because
+nothing in the app reads it.
+
+<details>
+<summary>Running the pieces separately instead</summary>
+
+In **dashboard → SQL Editor**, run these two, in this order:
 
 1. `supabase/FULL_SETUP.sql`
 2. `supabase/migrations/20261221_12_atomic_checkout_reservations.sql`
 
-Step 2 is not optional. `FULL_SETUP.sql` covers migrations 1–11 only, and
-checkout calls `place_herlux_order`, which lives in 12. Without it `/api/checkout`
-returns 500 on every order.
+Then optionally `supabase/migrations/20261221_13_retire_product_variants.sql`
+(read its header comment first — it is destructive).
 
-Then optionally:
-
-3. `supabase/migrations/20261221_13_retire_product_variants.sql`
-
-13 drops the unused `product_variants` table. It is destructive and opt-in;
-skipping it is harmless because nothing reads that table. Read its header
-comment before running it on a database that already has rows.
-
-### Path B — Supabase CLI
-
-```bash
-npx supabase link --project-ref <your-ref>
-npx supabase db push          # applies migrations 1–13 in filename order
-```
-
-Path B is not idempotent: migration 09 uses bare `create policy`, so re-running
-it fails. It is the right choice for a fresh project, the wrong one for a repair.
+</details>
 
 ### Confirm the schema landed
 
@@ -119,16 +117,32 @@ Six rows total. Fewer means step 2 did not complete.
 
 ## 3. Create the first admin
 
-There is no seed row for `admin_profiles` in any SQL file, and no admin
-registration route. Signing up through the storefront creates a customer, not
-an administrator.
+An administrator is two things: a Supabase Auth user (email and password) and a
+row in `public.admin_profiles` (which the app actually checks). The row is
+plain SQL; the auth user is not, so a script does both.
+
+From the project root, after step 2:
+
+```bash
+node db/create-admin.mjs you@example.com "Your Name" "your-password"
+```
+
+It creates the auth user (confirmed, so it can sign in straight away), writes
+the `admin_profiles` row with `role=owner` and `is_active=true`, and prints the
+result. Re-running it for the same email is safe — it reuses the account and
+resets the password, so it doubles as the "make this person an admin" command.
+
+Then sign in at `/admin/login`. A 403 there means the `admin_profiles` row is
+missing, its email differs from the auth user's, or `is_active` is false.
+
+<details>
+<summary>Doing it by hand instead</summary>
 
 **a.** Dashboard → **Authentication → Users → Add user**. Use the email you
-want to sign in with, set a password, and turn on **Auto Confirm User** —
+want to sign in with, set a password, and tick **Auto Confirm User** —
 otherwise the account sits unconfirmed and cannot sign in.
 
-**b.** Then, in **SQL Editor** (this bypasses RLS, which the app cannot do
-until an admin exists):
+**b.** In **SQL Editor**:
 
 ```sql
 insert into public.admin_profiles (email, name, role)
@@ -138,10 +152,9 @@ on conflict (email) do nothing;
 
 The email must match the auth user exactly. On first successful login
 `verifyAdminToken` binds the auth UID onto that row (`src/lib/adminGuard.ts:54`),
-so future logins go through the UID rather than the email.
+so later logins are checked by UID rather than by email.
 
-**c.** Sign in at `/admin/login`. A 403 here means the `admin_profiles` row is
-missing, its email differs, or `is_active` is false.
+</details>
 
 ## 4. Publish products
 
