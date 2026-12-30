@@ -1,14 +1,31 @@
 import Image from "next/image";
 import Link from "next/link";
 import { CATEGORY_ITEMS } from "@/data/homepage";
+import { getPublishedProducts } from "@/lib/catalog";
 import { Container } from "@/components/ui/container";
 import { Reveal } from "@/components/ui/reveal";
 import { SectionHeading } from "@/components/ui/section-heading";
 
 /**
- * Handbags and Shoes category spotlight matching @screens/home.jsx.
+ * Handbags and Shoes category spotlight with live counts & images from Supabase.
  */
-export function CategorySection() {
+export async function CategorySection() {
+  const products = await getPublishedProducts();
+  const handbags = products.filter((p) => p.category === "handbags");
+  const shoes = products.filter((p) => p.category === "shoes");
+
+  const dynamicCategories = CATEGORY_ITEMS.map((cat) => {
+    const list = cat.id === "handbags" ? handbags : shoes;
+    const countLabel = `${list.length} ${list.length === 1 ? "piece" : "pieces"}`;
+    const latestImg = list[0]?.imageSrc || cat.imageSrc;
+    const latestAlt = list[0]?.imageAlt || cat.imageAlt;
+    return {
+      ...cat,
+      eyebrow: countLabel,
+      imageSrc: latestImg,
+      imageAlt: latestAlt,
+    };
+  });
   return (
     <section
       id="collections"
@@ -33,7 +50,7 @@ export function CategorySection() {
         </Reveal>
 
         <div className="grid md:grid-cols-2 gap-5 mt-6">
-          {CATEGORY_ITEMS.map((category, index) => (
+          {dynamicCategories.map((category, index) => (
             <Reveal key={category.id} delayMs={index * 100}>
               <Link
                 href={category.href}
