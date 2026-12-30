@@ -104,6 +104,26 @@ export function CheckoutAuthModal({
     }
   };
 
+  const handleOAuth = async (provider: "google" | "apple") => {
+    setError(null);
+    setLoading(true);
+    try {
+      const redirectTo =
+        typeof window !== "undefined" ? `${window.location.origin}/checkout` : undefined;
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo },
+      });
+      if (oauthError) {
+        setError(oauthError.message);
+        setLoading(false);
+      }
+    } catch {
+      setError(`Unable to start ${provider === "google" ? "Google" : "Apple"} sign in.`);
+      setLoading(false);
+    }
+  };
+
   return (
     <div
       role="dialog"
@@ -128,6 +148,33 @@ export function CheckoutAuthModal({
           >
             Close
           </button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => handleOAuth("google")}
+            className="flex items-center justify-center gap-2 rounded-lg border border-border bg-background py-2.5 px-3 font-sans text-xs font-medium text-foreground hover:bg-muted transition-colors disabled:opacity-50"
+          >
+            <span>Google</span>
+          </button>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => handleOAuth("apple")}
+            className="flex items-center justify-center gap-2 rounded-lg border border-border bg-background py-2.5 px-3 font-sans text-xs font-medium text-foreground hover:bg-muted transition-colors disabled:opacity-50"
+          >
+            <span>Apple / iCloud</span>
+          </button>
+        </div>
+
+        <div className="relative flex items-center py-0.5">
+          <div className="flex-1 border-t border-border" />
+          <span className="px-3 font-sans text-[10px] uppercase tracking-widest text-muted-foreground">
+            or with email
+          </span>
+          <div className="flex-1 border-t border-border" />
         </div>
 
         {/* Tabs */}
