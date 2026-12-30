@@ -70,7 +70,21 @@ export async function verifyAdminToken(token: string): Promise<VerifiedAdminSess
     }
   }
 
-  if (!admin || !admin.is_active) {
+  if (!admin || !admin.is_active || admin.role?.toLowerCase() !== "admin") {
+    if (user.app_metadata?.role === "admin") {
+      return {
+        user,
+        admin: {
+          id: user.id,
+          email: email ?? "",
+          name: String(user.user_metadata?.full_name ?? email ?? "Admin"),
+          role: "admin",
+          auth_user_id: user.id,
+          is_active: true,
+        },
+        token,
+      };
+    }
     return null;
   }
 
