@@ -25,7 +25,7 @@ export function Footer() {
   ];
 
   return (
-    <footer className="bg-espresso text-primary-foreground">
+    <footer className="bg-espresso text-primary-foreground pb-16 lg:pb-0">
       <Container className="py-10 lg:py-14">
         <div className="grid grid-cols-2 lg:grid-cols-12 gap-8">
           {/* Brand + social icons */}
