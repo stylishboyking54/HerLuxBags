@@ -1,62 +1,33 @@
-"use client";
-
-import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { HERO_CONTENT } from "@/data/homepage";
+import { getPublishedProducts } from "@/lib/catalog";
+import { formatPrice } from "@/lib/format";
 import { Container } from "@/components/ui/container";
-import { ArrowRightIcon, WhatsAppIcon } from "@/components/ui/icons";
-
-const HERO_SLIDES = [
-  {
-    src: HERO_CONTENT.imageSrc,
-    alt: HERO_CONTENT.imageAlt,
-    label: HERO_CONTENT.heroPieceLabel,
-    href: HERO_CONTENT.heroPieceHref,
-  },
-  {
-    src: "/images/product-bag-aurelia.jpg",
-    alt: "Aurelia structured warm ivory leather top-handle tote bag",
-    label: "Aurelia Top-Handle Tote — GH₵1,850",
-    href: "/products/aurelia-top-handle-tote",
-  },
-  {
-    src: "/images/product-bag-seraphina.jpg",
-    alt: "Seraphina deep espresso leather box crossbody bag",
-    label: "Seraphina Box Crossbody — GH₵1,650",
-    href: "/products/seraphina-box-crossbody",
-  },
-  {
-    src: "/images/product-shoe-celeste.jpg",
-    alt: "Celeste warm ivory pointed-toe leather slingback heels",
-    label: "Celeste Pointed Slingback — GH₵1,280",
-    href: "/products/celeste-pointed-slingback",
-  },
-  {
-    src: "/images/product-bag-lumiere.jpg",
-    alt: "Lumière champagne crescent leather shoulder bag",
-    label: "Lumière Crescent Shoulder — GH₵1,550",
-    href: "/products/lumiere-crescent-shoulder",
-  },
-] as const;
+import { WhatsAppIcon } from "@/components/ui/icons";
+import { HeroCarousel, type HeroSlide } from "@/components/home/hero-carousel";
 
 /**
- * Hero section matching @screens/home.jsx:
- * Contained split card (copy left, auto-scrolling editorial carousel right) + delivery/authenticity strip below.
+ * Hero section: copy left + live auto-scrolling carousel right (backed by Supabase published products).
  */
-export function HeroSection() {
-  const [activeSlide, setActiveSlide] = useState(0);
-  const [paused, setPaused] = useState(false);
+export async function HeroSection() {
+  const products = await getPublishedProducts();
+  const slides: HeroSlide[] =
+    products.length > 0
+      ? products.slice(0, 6).map((p) => ({
+          src: p.imageSrc,
+          alt: p.imageAlt,
+          label: `${p.name} — ${formatPrice(p.price)}`,
+          href: `/products/${p.slug}`,
+        }))
+      : [
+          {
+            src: HERO_CONTENT.imageSrc,
+            alt: HERO_CONTENT.imageAlt,
+            label: HERO_CONTENT.heroPieceLabel,
+            href: HERO_CONTENT.heroPieceHref,
+          },
+        ];
 
-  useEffect(() => {
-    if (paused) return;
-    const timer = setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, 3000);
-    return () => clearInterval(timer);
-  }, [paused]);
-
-  const currentSlide = HERO_SLIDES[activeSlide] ?? HERO_SLIDES[0];
   return (
     <section
       aria-labelledby="hero-heading"
@@ -91,6 +62,8 @@ export function HeroSection() {
 
               <a
                 href={HERO_CONTENT.secondaryCta.href}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="border border-foreground rounded-full px-6 py-3 font-sans text-xs sm:text-sm font-medium text-foreground flex items-center gap-2 hover:bg-foreground hover:text-primary-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <WhatsAppIcon className="h-4 w-4" />
@@ -110,63 +83,8 @@ export function HeroSection() {
             </div>
           </div>
 
-          {/* Image Carousel Column */}
-          <div
-            onMouseEnter={() => setPaused(true)}
-            onMouseLeave={() => setPaused(false)}
-            className="animate-fade-up-delayed relative order-1 lg:order-2 min-h-[300px] sm:min-h-[360px] lg:min-h-[460px] bg-muted overflow-hidden"
-          >
-            <div
-              className="flex h-full min-h-[300px] sm:min-h-[360px] lg:min-h-[460px] transition-transform duration-700 ease-out"
-              style={{ transform: `translateX(-${activeSlide * 100}%)` }}
-            >
-              {HERO_SLIDES.map((slide, idx) => (
-                <div key={slide.src} className="relative w-full h-full min-h-[300px] sm:min-h-[360px] lg:min-h-[460px] shrink-0">
-                  <Image
-                    src={slide.src}
-                    alt={slide.alt}
-                    fill
-                    priority={idx === 0}
-                    sizes="(max-width: 1024px) 100vw, 50vw"
-                    className="object-cover"
-                  />
-                </div>
-              ))}
-            </div>
-
-            {/* Slide dots */}
-            <div className="absolute top-4 right-4 flex items-center gap-1.5 rounded-full bg-background/85 backdrop-blur px-2.5 py-1.5">
-              {HERO_SLIDES.map((slide, idx) => (
-                <button
-                  key={slide.src}
-                  type="button"
-                  aria-label={`Show slide ${idx + 1}`}
-                  onClick={() => setActiveSlide(idx)}
-                  className={`h-1.5 rounded-full transition-all ${
-                    idx === activeSlide ? "w-4 bg-foreground" : "w-1.5 bg-foreground/35"
-                  }`}
-                />
-              ))}
-            </div>
-
-            <div className="absolute bottom-4 left-4 right-4 bg-background/92 backdrop-blur rounded-lg px-4 py-3 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="font-sans text-[10px] tracking-[0.2em] uppercase text-accent">
-                  Hero piece
-                </p>
-                <p className="font-serif text-base text-foreground mt-0.5 truncate">
-                  {currentSlide.label}
-                </p>
-              </div>
-              <Link
-                href={currentSlide.href}
-                aria-label="View hero piece details"
-                className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0 hover:opacity-90 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                <ArrowRightIcon className="h-4 w-4" />
-              </Link>
-            </div>
-          </div>
+          {/* Live Image Carousel Column */}
+          <HeroCarousel slides={slides} />
         </div>
 
         {/* Delivery & Authenticity Strip */}
