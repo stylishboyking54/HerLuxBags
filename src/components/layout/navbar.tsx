@@ -8,6 +8,7 @@ import { CheckoutAuthModal } from "@/components/checkout/checkout-auth-modal";
 import { NAV_LINKS, SITE_BRAND } from "@/data/homepage";
 import { Container } from "@/components/ui/container";
 import { ShoppingBagIcon } from "@/components/ui/icons";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { useCart } from "@/lib/cartContext";
 import { isSupabaseConfigured, supabase } from "@/lib/supabaseClient";
 import { cn } from "@/lib/utils";
@@ -110,19 +111,26 @@ export function Navbar() {
                 </svg>
               </Link>
 
-              {customerUser ? (
-                <Link
-                  href="/profile"
-                  aria-label="Your account"
-                  className="flex items-center gap-1.5 border border-border bg-card rounded-full px-3 sm:px-3.5 py-2 font-sans text-xs font-medium text-foreground hover:border-accent transition-colors"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5" aria-hidden="true">
-                    <circle cx="12" cy="8" r="4" />
-                    <path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6" />
-                  </svg>
-                  <span className="hidden sm:inline">Account</span>
-                </Link>
-              ) : (
+              {customerUser ? (() => {
+                const meta = (customerUser.user_metadata ?? {}) as Record<string, unknown>;
+                const displayName = String(meta.full_name ?? meta.name ?? customerUser.email ?? "Client");
+                const firstName = displayName.split(/\s+/)[0] || "Account";
+                const avatarUrl = typeof meta.avatar_url === "string"
+                  ? meta.avatar_url
+                  : typeof meta.picture === "string"
+                    ? meta.picture
+                    : undefined;
+                return (
+                  <Link
+                    href="/profile"
+                    aria-label="Your profile and picture"
+                    className="flex items-center gap-2 border border-border bg-card rounded-full pl-1 pr-2.5 sm:pr-3.5 py-1 font-sans text-xs font-medium text-foreground hover:border-accent transition-colors"
+                  >
+                    <UserAvatar avatarUrl={avatarUrl} name={displayName} size="sm" />
+                    <span className="hidden sm:inline max-w-[90px] truncate">{firstName}</span>
+                  </Link>
+                );
+              })() : (
                 <button
                   type="button"
                   onClick={() => setAuthModalOpen(true)}
