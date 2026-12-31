@@ -9,7 +9,7 @@ import { NAV_LINKS, SITE_BRAND } from "@/data/homepage";
 import { Container } from "@/components/ui/container";
 import { ShoppingBagIcon } from "@/components/ui/icons";
 import { useCart } from "@/lib/cartContext";
-import { supabase } from "@/lib/supabaseClient";
+import { isSupabaseConfigured, supabase } from "@/lib/supabaseClient";
 import { cn } from "@/lib/utils";
 
 /**
@@ -23,19 +23,29 @@ export function Navbar() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
   useEffect(() => {
+    if (!isSupabaseConfigured()) return;
     let mounted = true;
-    supabase.auth.getUser().then(({ data }) => {
-      if (mounted) setCustomerUser(data.user ?? null);
-    });
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (mounted) setCustomerUser(session?.user ?? null);
-    });
-    return () => {
-      mounted = false;
-      subscription.unsubscribe();
-    };
+    try {
+      supabase.auth
+        .getUser()
+        .then(({ data }) => {
+          if (mounted) setCustomerUser(data.user ?? null);
+        })
+        .catch(() => {});
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((_event, session) => {
+        if (mounted) setCustomerUser(session?.user ?? null);
+      });
+      return () => {
+        mounted = false;
+        subscription.unsubscribe();
+      };
+    } catch {
+      return () => {
+        mounted = false;
+      };
+    }
   }, []);
 
   const isNavActive = (href: string) => {

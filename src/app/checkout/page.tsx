@@ -14,7 +14,7 @@ import { WhatsAppIcon } from "@/components/ui/icons";
 import { useCart } from "@/lib/cartContext";
 import { DELIVERY_METHODS, GHANA_REGIONS, type DeliveryMethodId } from "@/lib/delivery";
 import { formatPrice } from "@/lib/format";
-import { supabase } from "@/lib/supabaseClient";
+import { isSupabaseConfigured, supabase } from "@/lib/supabaseClient";
 
 interface OrderConfirmation {
   orderReference: string;
@@ -71,29 +71,46 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     let cancelled = false;
-    supabase.auth
-      .getUser()
-      .then(({ data }) => {
-        if (cancelled) return;
-        if (data.user) {
-          const meta = (data.user.user_metadata ?? {}) as Record<string, unknown>;
-          applyPrefill({
-            fullName: String(meta.full_name ?? meta.name ?? ""),
-            whatsapp: String(meta.whatsapp ?? data.user.phone ?? ""),
-            address: String(meta.address ?? ""),
-            city: String(meta.city ?? ""),
-            region: String(meta.region ?? "Greater Accra"),
-          });
-        } else if (
-          typeof window !== "undefined" &&
-          new URLSearchParams(window.location.search).get("guest") !== "1"
-        ) {
-          setAuthModalOpen(true);
-        }
-      })
-      .catch(() => {
-        // ignore
-      });
+    if (!isSupabaseConfigured()) {
+      if (
+        typeof window !== "undefined" &&
+        new URLSearchParams(window.location.search).get("guest") !== "1"
+      ) {
+        queueMicrotask(() => {
+          if (!cancelled) setAuthModalOpen(true);
+        });
+      }
+      return () => {
+        cancelled = true;
+      };
+    }
+    try {
+      supabase.auth
+        .getUser()
+        .then(({ data }) => {
+          if (cancelled) return;
+          if (data.user) {
+            const meta = (data.user.user_metadata ?? {}) as Record<string, unknown>;
+            applyPrefill({
+              fullName: String(meta.full_name ?? meta.name ?? ""),
+              whatsapp: String(meta.whatsapp ?? data.user.phone ?? ""),
+              address: String(meta.address ?? ""),
+              city: String(meta.city ?? ""),
+              region: String(meta.region ?? "Greater Accra"),
+            });
+          } else if (
+            typeof window !== "undefined" &&
+            new URLSearchParams(window.location.search).get("guest") !== "1"
+          ) {
+            setAuthModalOpen(true);
+          }
+        })
+        .catch(() => {
+          // ignore
+        });
+    } catch {
+      // ignore
+    }
     return () => {
       cancelled = true;
     };

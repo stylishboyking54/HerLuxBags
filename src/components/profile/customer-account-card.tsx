@@ -3,26 +3,33 @@
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { CheckoutAuthModal } from "@/components/checkout/checkout-auth-modal";
-import { supabase } from "@/lib/supabaseClient";
+import { isSupabaseConfigured, supabase } from "@/lib/supabaseClient";
 
 export function CustomerAccountCard() {
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => isSupabaseConfigured());
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
   useEffect(() => {
+    if (!isSupabaseConfigured()) return;
     let cancelled = false;
-    supabase.auth
-      .getUser()
-      .then(({ data }) => {
-        if (!cancelled) {
-          setUser(data.user ?? null);
-          setLoading(false);
-        }
-      })
-      .catch(() => {
+    try {
+      supabase.auth
+        .getUser()
+        .then(({ data }) => {
+          if (!cancelled) {
+            setUser(data.user ?? null);
+            setLoading(false);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setLoading(false);
+        });
+    } catch {
+      queueMicrotask(() => {
         if (!cancelled) setLoading(false);
       });
+    }
     return () => {
       cancelled = true;
     };
