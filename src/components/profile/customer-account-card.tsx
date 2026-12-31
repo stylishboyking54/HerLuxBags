@@ -74,7 +74,7 @@ export function CustomerAccountCard() {
             Client Sign In
           </p>
           <h2 className="font-serif text-xl text-foreground">
-            Sign in with Google, Apple / iCloud, or Email
+            Sign in with Google or Email
           </h2>
           <p className="font-sans text-xs text-muted-foreground">
             Save your details for faster concierge checkout.
