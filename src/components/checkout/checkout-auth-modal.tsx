@@ -15,8 +15,10 @@ export interface CustomerProfilePrefill {
 interface CheckoutAuthModalProps {
   open: boolean;
   onClose: () => void;
-  onGuestContinue: () => void;
+  onGuestContinue?: () => void;
   onAuthenticated: (prefill: CustomerProfilePrefill) => void;
+  showGuestOption?: boolean;
+  redirectPath?: string;
 }
 
 export function CheckoutAuthModal({
@@ -24,6 +26,8 @@ export function CheckoutAuthModal({
   onClose,
   onGuestContinue,
   onAuthenticated,
+  showGuestOption = true,
+  redirectPath,
 }: CheckoutAuthModalProps) {
   const [tab, setTab] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
@@ -108,8 +112,11 @@ export function CheckoutAuthModal({
     setError(null);
     setLoading(true);
     try {
+      const targetPath =
+        redirectPath ??
+        (typeof window !== "undefined" ? window.location.pathname : "/checkout");
       const redirectTo =
-        typeof window !== "undefined" ? `${window.location.origin}/checkout` : undefined;
+        typeof window !== "undefined" ? `${window.location.origin}${targetPath}` : undefined;
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: { redirectTo },
@@ -135,10 +142,10 @@ export function CheckoutAuthModal({
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="font-sans text-[10px] uppercase tracking-[0.2em] text-accent">
-              Express Checkout
+              {showGuestOption ? "Express Checkout" : "HerLuxBags Account"}
             </p>
             <h2 id="checkout-auth-title" className="font-serif text-2xl text-foreground">
-              Sign in or Continue as Guest
+              {showGuestOption ? "Sign in or Continue as Guest" : "Sign In or Create Account"}
             </h2>
           </div>
           <button
@@ -362,16 +369,18 @@ export function CheckoutAuthModal({
           </form>
         )}
 
-        <div className="relative pt-1">
-          <div className="border-t border-border" />
-          <button
-            type="button"
-            onClick={onGuestContinue}
-            className="mt-4 w-full rounded-full border border-border bg-background py-2.5 font-sans text-xs font-medium uppercase tracking-[0.14em] text-foreground hover:bg-muted transition-colors"
-          >
-            Continue as Guest (Fill Manually)
-          </button>
-        </div>
+        {showGuestOption && onGuestContinue ? (
+          <div className="relative pt-1">
+            <div className="border-t border-border" />
+            <button
+              type="button"
+              onClick={onGuestContinue}
+              className="mt-4 w-full rounded-full border border-border bg-background py-2.5 font-sans text-xs font-medium uppercase tracking-[0.14em] text-foreground hover:bg-muted transition-colors"
+            >
+              Continue as Guest (Fill Manually)
+            </button>
+          </div>
+        ) : null}
       </div>
     </div>
   );

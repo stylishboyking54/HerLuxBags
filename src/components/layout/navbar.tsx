@@ -2,19 +2,41 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import type { User } from "@supabase/supabase-js";
+import { CheckoutAuthModal } from "@/components/checkout/checkout-auth-modal";
 import { NAV_LINKS, SITE_BRAND } from "@/data/homepage";
 import { Container } from "@/components/ui/container";
 import { ShoppingBagIcon } from "@/components/ui/icons";
 import { useCart } from "@/lib/cartContext";
+import { supabase } from "@/lib/supabaseClient";
 import { cn } from "@/lib/utils";
 
 /**
  * HerLuxBags Navbar:
- * 3-column header (desktop links | centered wordmark | utility icons + bag) + mobile bottom bar.
+ * 3-column header (desktop links | centered wordmark | utility icons + sign in + bag) + mobile bottom bar.
  */
 export function Navbar() {
   const pathname = usePathname();
   const { itemCount, hydrated } = useCart();
+  const [customerUser, setCustomerUser] = useState<User | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    supabase.auth.getUser().then(({ data }) => {
+      if (mounted) setCustomerUser(data.user ?? null);
+    });
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (mounted) setCustomerUser(session?.user ?? null);
+    });
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   const isNavActive = (href: string) => {
     if (href === "/") return pathname === "/";
@@ -25,7 +47,8 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full">
+    <>
+      <header className="sticky top-0 z-40 w-full">
       {/* Main navbar */}
       <div className="bg-background/95 backdrop-blur border-b border-border">
         <Container>
@@ -64,8 +87,8 @@ export function Navbar() {
               </Link>
             </div>
 
-            {/* Right — utility icons + bag link */}
-            <div className="flex items-center justify-end gap-3.5 flex-1">
+            {/* Right — utility icons + sign in + bag link */}
+            <div className="flex items-center justify-end gap-2.5 sm:gap-3.5 flex-1">
               <Link
                 href="/shop"
                 aria-label="Search collection"
@@ -77,20 +100,32 @@ export function Navbar() {
                 </svg>
               </Link>
 
-              <Link
-                href="/shop"
-                aria-label="Saved pieces"
-                className="hidden md:flex items-center text-foreground hover:text-accent transition-colors"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px]" aria-hidden="true">
-                  <path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" />
-                </svg>
-              </Link>
+              {customerUser ? (
+                <Link
+                  href="/profile"
+                  aria-label="Your account"
+                  className="flex items-center gap-1.5 border border-border bg-card rounded-full px-3 sm:px-3.5 py-2 font-sans text-xs font-medium text-foreground hover:border-accent transition-colors"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6" />
+                  </svg>
+                  <span className="hidden sm:inline">Account</span>
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setAuthModalOpen(true)}
+                  className="flex items-center gap-1.5 border border-foreground/25 rounded-full px-3 sm:px-3.5 py-2 font-sans text-xs font-medium text-foreground hover:bg-muted transition-colors whitespace-nowrap"
+                >
+                  <span>Sign in</span>
+                </button>
+              )}
 
               <Link
                 href="/cart"
                 aria-label={`View shopping bag${hydrated && itemCount > 0 ? ` (${itemCount} items)` : ""}`}
-                className="flex items-center gap-1.5 bg-primary text-primary-foreground rounded-full px-4 py-2 hover:opacity-90 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="flex items-center gap-1.5 bg-primary text-primary-foreground rounded-full px-3.5 sm:px-4 py-2 hover:opacity-90 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <ShoppingBagIcon className="h-4 w-4" />
                 <span className="font-sans text-xs font-medium">
@@ -187,6 +222,18 @@ export function Navbar() {
           </Link>
         </div>
       </nav>
-    </header>
+      </header>
+
+      <CheckoutAuthModal
+        open={authModalOpen}
+        showGuestOption={false}
+        onClose={() => setAuthModalOpen(false)}
+        onAuthenticated={async () => {
+          const { data } = await supabase.auth.getUser();
+          setCustomerUser(data.user ?? null);
+          setAuthModalOpen(false);
+        }}
+      />
+    </>
   );
 }
