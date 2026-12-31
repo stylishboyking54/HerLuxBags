@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { isSupabaseConfigured, supabase } from "@/lib/supabaseClient";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -10,6 +11,43 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    let cancelled = false;
+    try {
+      supabase.auth
+        .getSession()
+        .then(async ({ data }) => {
+          const token = data.session?.access_token;
+          if (!token || cancelled) return;
+          const res = await fetch("/api/admin/auth/session", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ accessToken: token }),
+          });
+          if (!cancelled && res.ok) {
+            const json = await res.json();
+            if (json.isAdmin) {
+              const params = new URLSearchParams(window.location.search);
+              const nextPath = params.get("redirect");
+              const safeRedirect =
+                nextPath && nextPath.startsWith("/admin") && nextPath !== "/admin/login"
+                  ? nextPath
+                  : "/admin/dashboard";
+              router.replace(safeRedirect);
+              router.refresh();
+            }
+          }
+        })
+        .catch(() => {});
+    } catch {
+      // ignore
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

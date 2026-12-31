@@ -16,7 +16,7 @@ interface CheckoutAuthModalProps {
   open: boolean;
   onClose: () => void;
   onGuestContinue?: () => void;
-  onAuthenticated: (prefill: CustomerProfilePrefill) => void;
+  onAuthenticated: (prefill: CustomerProfilePrefill, isAdmin?: boolean) => void;
   showGuestOption?: boolean;
   redirectPath?: string;
 }
@@ -56,14 +56,33 @@ export function CheckoutAuthModal({
         setLoading(false);
         return;
       }
+      let isAdmin = false;
+      if (data.session?.access_token) {
+        try {
+          const adminRes = await fetch("/api/admin/auth/session", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ accessToken: data.session.access_token }),
+          });
+          if (adminRes.ok) {
+            const adminJson = await adminRes.json();
+            isAdmin = Boolean(adminJson.isAdmin);
+          }
+        } catch {
+          // ignore
+        }
+      }
       const meta = (data.user.user_metadata ?? {}) as Record<string, unknown>;
-      onAuthenticated({
-        fullName: String(meta.full_name ?? meta.name ?? ""),
-        whatsapp: String(meta.whatsapp ?? data.user.phone ?? ""),
-        address: String(meta.address ?? ""),
-        city: String(meta.city ?? ""),
-        region: String(meta.region ?? "Greater Accra"),
-      });
+      onAuthenticated(
+        {
+          fullName: String(meta.full_name ?? meta.name ?? ""),
+          whatsapp: String(meta.whatsapp ?? data.user.phone ?? ""),
+          address: String(meta.address ?? ""),
+          city: String(meta.city ?? ""),
+          region: String(meta.region ?? "Greater Accra"),
+        },
+        isAdmin,
+      );
     } catch {
       setError("Network error while signing in.");
     } finally {

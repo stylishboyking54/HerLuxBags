@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { CheckoutAuthModal } from "@/components/checkout/checkout-auth-modal";
@@ -33,7 +35,9 @@ function resizeImageToDataUrl(file: File, maxSize = 192): Promise<string> {
 }
 
 export function CustomerAccountCard() {
+  const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(() => isSupabaseConfigured());
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -45,12 +49,27 @@ export function CustomerAccountCard() {
     let cancelled = false;
     try {
       supabase.auth
-        .getUser()
-        .then(({ data }) => {
-          if (!cancelled) {
-            setUser(data.user ?? null);
-            setLoading(false);
+        .getSession()
+        .then(async ({ data }) => {
+          if (cancelled) return;
+          const session = data.session;
+          setUser(session?.user ?? null);
+          if (session?.access_token) {
+            try {
+              const res = await fetch("/api/admin/auth/session", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ accessToken: session.access_token }),
+              });
+              if (!cancelled && res.ok) {
+                const json = await res.json();
+                setIsAdmin(Boolean(json.isAdmin));
+              }
+            } catch {
+              // ignore
+            }
           }
+          if (!cancelled) setLoading(false);
         })
         .catch(() => {
           if (!cancelled) setLoading(false);
@@ -101,8 +120,12 @@ export function CustomerAccountCard() {
   };
 
   const handleSignOut = async () => {
-    await supabase.auth.signOut();
+    await Promise.all([
+      supabase.auth.signOut().catch(() => {}),
+      fetch("/api/admin/auth/logout", { method: "POST" }).catch(() => {}),
+    ]);
     setUser(null);
+    setIsAdmin(false);
   };
 
   if (loading) {
@@ -140,6 +163,14 @@ export function CustomerAccountCard() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+            {isAdmin ? (
+              <Link
+                href="/admin/dashboard"
+                className="rounded-full bg-accent text-accent-foreground px-4 py-2 font-sans text-xs font-medium hover:opacity-90 transition-opacity"
+              >
+                Open Admin Dashboard
+              </Link>
+            ) : null}
             <button
               type="button"
               onClick={() => {
@@ -247,10 +278,14 @@ export function CustomerAccountCard() {
         open={authModalOpen}
         showGuestOption={false}
         onClose={() => setAuthModalOpen(false)}
-        onAuthenticated={async () => {
+        onAuthenticated={async (_prefill, adminFlag) => {
           const { data } = await supabase.auth.getUser();
           setUser(data.user ?? null);
           setAuthModalOpen(false);
+          if (adminFlag) {
+            setIsAdmin(true);
+            router.push("/admin/dashboard");
+          }
         }}
       />
     </>

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { CheckoutAuthModal } from "@/components/checkout/checkout-auth-modal";
 import { NAV_LINKS, SITE_BRAND } from "@/data/homepage";
@@ -19,24 +19,53 @@ import { cn } from "@/lib/utils";
  */
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { itemCount, hydrated } = useCart();
   const [customerUser, setCustomerUser] = useState<User | null>(null);
+  const [isAdminUser, setIsAdminUser] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const syncedTokenRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
     let mounted = true;
+
+    const syncSession = async (user: User | null, accessToken?: string) => {
+      if (!mounted) return;
+      setCustomerUser(user);
+      if (!user || !accessToken) {
+        setIsAdminUser(false);
+        syncedTokenRef.current = null;
+        return;
+      }
+      if (syncedTokenRef.current === accessToken) return;
+      syncedTokenRef.current = accessToken;
+      try {
+        const res = await fetch("/api/admin/auth/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ accessToken }),
+        });
+        if (mounted && res.ok) {
+          const json = await res.json();
+          setIsAdminUser(Boolean(json.isAdmin));
+        }
+      } catch {
+        // ignore
+      }
+    };
+
     try {
       supabase.auth
-        .getUser()
+        .getSession()
         .then(({ data }) => {
-          if (mounted) setCustomerUser(data.user ?? null);
+          syncSession(data.session?.user ?? null, data.session?.access_token);
         })
         .catch(() => {});
       const {
         data: { subscription },
       } = supabase.auth.onAuthStateChange((_event, session) => {
-        if (mounted) setCustomerUser(session?.user ?? null);
+        syncSession(session?.user ?? null, session?.access_token);
       });
       return () => {
         mounted = false;
@@ -121,14 +150,24 @@ export function Navbar() {
                     ? meta.picture
                     : undefined;
                 return (
-                  <Link
-                    href="/profile"
-                    aria-label="Your profile and picture"
-                    className="flex items-center gap-2 border border-border bg-card rounded-full pl-1 pr-2.5 sm:pr-3.5 py-1 font-sans text-xs font-medium text-foreground hover:border-accent transition-colors"
-                  >
-                    <UserAvatar avatarUrl={avatarUrl} name={displayName} size="sm" />
-                    <span className="hidden sm:inline max-w-[90px] truncate">{firstName}</span>
-                  </Link>
+                  <div className="flex items-center gap-2">
+                    {isAdminUser ? (
+                      <Link
+                        href="/admin/dashboard"
+                        className="rounded-full bg-accent text-accent-foreground px-3 py-1.5 font-sans text-[11px] font-medium uppercase tracking-wider hover:opacity-90 transition-opacity"
+                      >
+                        Admin
+                      </Link>
+                    ) : null}
+                    <Link
+                      href="/profile"
+                      aria-label="Your profile and picture"
+                      className="flex items-center gap-2 border border-border bg-card rounded-full pl-1 pr-2.5 sm:pr-3.5 py-1 font-sans text-xs font-medium text-foreground hover:border-accent transition-colors"
+                    >
+                      <UserAvatar avatarUrl={avatarUrl} name={displayName} size="sm" />
+                      <span className="hidden sm:inline max-w-[90px] truncate">{firstName}</span>
+                    </Link>
+                  </div>
                 );
               })() : (
                 <button
@@ -246,10 +285,14 @@ export function Navbar() {
         open={authModalOpen}
         showGuestOption={false}
         onClose={() => setAuthModalOpen(false)}
-        onAuthenticated={async () => {
+        onAuthenticated={async (_prefill, isAdmin) => {
           const { data } = await supabase.auth.getUser();
           setCustomerUser(data.user ?? null);
           setAuthModalOpen(false);
+          if (isAdmin) {
+            setIsAdminUser(true);
+            router.push("/admin/dashboard");
+          }
         }}
       />
     </>

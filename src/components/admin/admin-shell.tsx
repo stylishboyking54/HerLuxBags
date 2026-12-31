@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { CloseIcon, MenuIcon } from "@/components/ui/icons";
 import type { AdminProfile } from "@/lib/adminAuth";
+import { isSupabaseConfigured, supabase } from "@/lib/supabaseClient";
 import { cn } from "@/lib/utils";
 
 const ADMIN_NAV = [
@@ -31,6 +32,9 @@ export function AdminShell({
     setSigningOut(true);
     try {
       await fetch("/api/admin/auth/logout", { method: "POST" });
+      if (isSupabaseConfigured()) {
+        await supabase.auth.signOut().catch(() => {});
+      }
     } finally {
       router.push("/admin/login");
       router.refresh();
