@@ -101,6 +101,11 @@ function mapDbProduct(row: DbProductRow): Product {
 const PRODUCT_SELECT =
   "id, name, slug, subtitle, description, category, price, compare_at_price, stock_quantity, reserved_quantity, sku, colors, sizes, badge, material, dimensions, hardware, is_new_arrival, published, featured, product_images(url, alt_text, sort_order)";
 
+const PRODUCT_SELECT_LEGACY =
+  "id, name, slug, subtitle, description, category, price, compare_at_price, stock_quantity, sku, colors, sizes, badge, material, dimensions, hardware, is_new_arrival, published, featured, product_images(url, alt_text, sort_order)";
+
+const MISSING_COLUMN_CODES = new Set(["42703", "PGRST204"]);
+
 /**
  * Fetches published products from Supabase for the public storefront.
  *
@@ -120,12 +125,30 @@ export async function getPublishedProducts(): Promise<Product[]> {
     return DEMO_PRODUCTS;
   }
 
-  const { data, error } = await supabaseAdmin
+  const initial = await supabaseAdmin
     .from("products")
     .select(PRODUCT_SELECT)
     .eq("published", true)
     .order("featured", { ascending: false })
     .order("created_at", { ascending: false });
+
+  let data = initial.data as DbProductRow[] | null;
+  let error = initial.error;
+
+  if (error && MISSING_COLUMN_CODES.has((error as { code?: string }).code ?? "")) {
+    const legacy = await supabaseAdmin
+      .from("products")
+      .select(PRODUCT_SELECT_LEGACY)
+      .eq("published", true)
+      .order("featured", { ascending: false })
+      .order("created_at", { ascending: false });
+    data =
+      (legacy.data as unknown as DbProductRow[] | null)?.map((row) => ({
+        ...row,
+        reserved_quantity: 0,
+      })) ?? null;
+    error = legacy.error;
+  }
 
   if (error) {
     const code = (error as { code?: string }).code;
@@ -152,12 +175,28 @@ export async function getPublishedProductBySlug(slug: string): Promise<Product |
 
   // Scoped to one row: loading the entire catalog to find a single product
   // costs one round trip per additional product in the store.
-  const { data, error } = await supabaseAdmin
+  const initial = await supabaseAdmin
     .from("products")
     .select(PRODUCT_SELECT)
     .or(`slug.eq.${slug},id.eq.${slug}`)
     .eq("published", true)
     .maybeSingle();
+
+  let data = initial.data as DbProductRow | null;
+  let error = initial.error;
+
+  if (error && MISSING_COLUMN_CODES.has((error as { code?: string }).code ?? "")) {
+    const legacy = await supabaseAdmin
+      .from("products")
+      .select(PRODUCT_SELECT_LEGACY)
+      .or(`slug.eq.${slug},id.eq.${slug}`)
+      .eq("published", true)
+      .maybeSingle();
+    data = legacy.data
+      ? { ...(legacy.data as unknown as DbProductRow), reserved_quantity: 0 }
+      : null;
+    error = legacy.error;
+  }
 
   if (error) {
     const code = (error as { code?: string }).code;
