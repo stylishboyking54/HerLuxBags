@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
+import { CustomerAccountCard } from "@/components/profile/customer-account-card";
 import { Container } from "@/components/ui/container";
 import { SITE_BRAND } from "@/data/homepage";
 
@@ -21,6 +22,8 @@ export default function ProfilePage() {
               Track your orders, manage your shopping bag, or reach our Accra concierge.
             </p>
           </div>
+
+          <CustomerAccountCard />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Link

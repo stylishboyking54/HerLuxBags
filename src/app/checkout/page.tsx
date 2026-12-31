@@ -78,8 +78,8 @@ export default function CheckoutPage() {
         if (data.user) {
           const meta = (data.user.user_metadata ?? {}) as Record<string, unknown>;
           applyPrefill({
-            fullName: String(meta.full_name ?? ""),
-            whatsapp: String(meta.whatsapp ?? ""),
+            fullName: String(meta.full_name ?? meta.name ?? ""),
+            whatsapp: String(meta.whatsapp ?? data.user.phone ?? ""),
             address: String(meta.address ?? ""),
             city: String(meta.city ?? ""),
             region: String(meta.region ?? "Greater Accra"),
